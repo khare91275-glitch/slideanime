@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="hi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SlideAnim Studio Pro v3 — Master All-in-One Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Devanagari"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            studio: {
+              950: '#060913',
+              900: '#0a0f1d',
+              850: '#10182b',
+              800: '#18233d',
+              700: '#263659',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0f1d; }
+    ::-webkit-scrollbar-thumb { background: #263659; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b5280; }
+    body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    #studioCanvas { touch-action: none; }
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.75); }
+      50% { box-shadow: 0 0 0 11px rgba(244, 63, 94, 0); }
+    }
+    .rec-pulse { animation: recPulse 1.25s infinite; }
+  </style>
+</head>
+<body class="bg-studio-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-studio-900/95 backdrop-blur-md border-b border-studio-800">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0 text-slate-950 font-extrabold text-lg">
+          ✨
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight flex items-center gap-1.5 flex-wrap">
+            SlideAnim <span class="text-amber-400">Studio Pro v3</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Master All-in-One</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 leading-none mt-0.5">Voice-Driven Auto-Timing • Pitch-Safe Polish • Zero-Line Variety • Range Export</p>
+        </div>
+      </div>
+
+      <!-- Progress + Resume + Project Actions -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-studio-950 border border-emerald-500/30 text-[11px] font-bold">
+          <span class="text-emerald-400" id="headerLockedCount">Locked: 0 / 0</span>
+        </div>
+        <button onclick="resumeNextUnlocked()" class="px-2.5 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 text-xs font-extrabold transition flex items-center gap-1" title="Jump directly to next unlocked slide (e.g. Q6)">
+          <span>⏭️</span> <span class="hidden sm:inline">Resume Unlocked</span>
+        </button>
+        <button onclick="exportFullBackup()" class="px-2.5 py-1.5 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-bold text-slate-200 transition flex items-center gap-1" title="Save Full Project Backup WITH Voices (.JSON)">
+          <span>💾</span> <span class="hidden md:inline">Save Backup</span>
+        </button>
+        <button onclick="document.getElementById('importBackupInput').click()" class="px-2.5 py-1.5 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-bold text-slate-200 transition flex items-center gap-1" title="Load Full Project Backup (.JSON)">
+          <span>📂</span> <span class="hidden md:inline">Load</span>
+        </button>
+        <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" onchange="importFullBackup(event)" />
+        <button onclick="openSettingsModal()" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-bold text-slate-300 hover:text-amber-300 transition" title="Gemini API Key & Settings">
+          ⚙️
+        </button>
+        <button onclick="confirmClearProject()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-400 transition" title="Reset Project">
+          🗑️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TOAST NOTIFICATIONS ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MAIN 3-COLUMN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- ==================== LEFT COLUMN: UPLOAD & FILMSTRIP (3 COLS) ==================== -->
+    <aside class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-1">
+      <!-- Upload Dropzone -->
+      <div id="uploadDropzone" class="bg-studio-900 border-2 border-dashed border-studio-700 hover:border-amber-400 rounded-2xl p-3.5 text-center transition space-y-2.5">
+        <div class="text-2xl">📄🖼️</div>
+        <div>
+          <div class="text-xs sm:text-sm font-extrabold text-white">Upload PDF Deck ya Images</div>
+          <p class="text-[11px] text-slate-400 mt-0.5">Multi-page PDF ya PNG/JPG slides drop karo</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="document.getElementById('pdfUploadInput').click()" class="py-2 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition shadow-md">
+            📄 Upload PDF
+          </button>
+          <button onclick="document.getElementById('imgUploadInput').click()" class="py-2 px-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-slate-100 font-bold text-xs transition">
+            🖼️ Add Images
+          </button>
+        </div>
+        <input id="pdfUploadInput" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfUpload(event)" />
+        <input id="imgUploadInput" type="file" accept="image/*" multiple class="hidden" onchange="handleMultiImageUpload(event)" />
+
+        <!-- PDF Progress -->
+        <div id="pdfProgressWrap" class="hidden pt-1 space-y-1">
+          <div class="flex justify-between text-[10px] font-mono text-amber-300">
+            <span id="pdfProgressText">Converting PDF...</span>
+            <span id="pdfProgressPct">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-studio-950 rounded-full overflow-hidden">
+            <div id="pdfProgressBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filmstrip Slide List -->
+      <div class="bg-studio-900 border border-studio-800 rounded-2xl overflow-hidden flex flex-col flex-1 min-h-[260px] lg:max-h-[calc(100vh-280px)]">
+        <div class="px-3.5 py-2.5 bg-studio-850 border-b border-studio-800 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold text-white">Slides (<span id="slideCountBadge">0</span>)</h2>
+            <p class="text-[10px] text-slate-400">Auto-saved in IndexedDB</p>
+          </div>
+          <button onclick="loadDemoSlides()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[10px] font-bold text-amber-300 transition">
+            ✨ Load 2 Demo Slides
+          </button>
+        </div>
+        <div id="filmstripContainer" class="flex-1 overflow-y-auto p-2 space-y-2"></div>
+      </div>
+    </aside>
+
+    <!-- ==================== CENTER COLUMN: CANVAS, UNLIMITED VOICE & GATEKEEPER (6 COLS) ==================== -->
+    <section class="lg:col-span-6 flex flex-col gap-3 order-1 lg:order-2">
+
+      <!-- Canvas & Transport Card -->
+      <div class="bg-studio-900 border border-studio-800 rounded-2xl p-3 sm:p-4 shadow-2xl space-y-3">
+        <!-- Top Status Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-1 rounded-lg bg-studio-950 border border-studio-700 font-bold text-emerald-400 flex items-center gap-1.5">
+              <span id="stageDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="stageStatusLabel">Zero-Line Ready</span>
+            </span>
+            <span id="activeSlideBadge" class="font-mono text-xs font-bold text-amber-300">Slide 1 / 2</span>
+            <span id="activeLockPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-studio-800 text-slate-300">🔓 Draft</span>
+          </div>
+
+          <button id="btnEditZones" onclick="toggleEditZonesMode()" class="px-3 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+            <span>✏️</span> <span id="btnEditZonesText">Edit Zones</span>
+          </button>
+        </div>
+
+        <!-- 16:9 Canvas -->
+        <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-studio-700 shadow-inner">
+          <canvas id="studioCanvas" width="1280" height="720" class="w-full h-full block object-contain"></canvas>
+
+          <!-- Recording Badge -->
+          <div id="canvasRecPill" class="hidden absolute top-3 left-3 px-3 py-1 rounded-full bg-rose-600/90 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+            <span id="canvasRecText">REC 0.0s</span>
+          </div>
+
+          <!-- 3-2-1 Countdown Overlay -->
+          <div id="countdownOverlay" class="hidden absolute inset-0 z-20 bg-studio-950/85 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
+            <span class="text-xs uppercase tracking-widest text-amber-400 font-bold mb-1">Get Ready — Mic Live In</span>
+            <span id="countdownNumber" class="text-6xl sm:text-7xl font-extrabold text-white font-mono">3</span>
+          </div>
+        </div>
+
+        <!-- Interactive Zone Editor Toolbar (ONLY when Edit Zones ON) -->
+        <div id="zoneEditorToolbar" class="hidden bg-studio-950 border border-amber-500/40 rounded-xl p-2.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] font-bold text-amber-300">🎯 Drag karke move aur corners se resize karo (Export mein ZERO lines!)</div>
+            <button onclick="toggleEditZonesMode(false)" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]">✓ Done Editing</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">+ Add:</span>
+            <button onclick="addZone('image')" class="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[11px] font-bold">🖼️ Image</button>
+            <button onclick="addZone('question')" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-bold">❓ Question</button>
+            <button onclick="addZone('option')" class="px-2 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold">📋 Option</button>
+            <button onclick="addZone('answer')" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">✅ Answer</button>
+            <button onclick="addZone('explanation')" class="px-2 py-1 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-300 text-[11px] font-bold">💡 Explanation</button>
+            <button onclick="addZone('timer')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[11px] font-bold">⏱️ Timer</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-studio-800">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="deleteSelectedZone()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-bold">🗑️ Delete</button>
+              <button onclick="copyZonesToNextSlide()" class="px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-200 text-[11px] font-bold">📋 Copy Next</button>
+              <button onclick="clearCurrentSlideZones()" class="px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-300 text-[11px] font-bold">🧹 Pure Slide</button>
+            </div>
+            <select onchange="applyQuickPreset(this.value); this.value='';" class="bg-studio-900 border border-studio-700 rounded-lg px-2 py-1 text-[11px] text-amber-300 font-bold outline-none">
+              <option value="">⚡ Quick Presets...</option>
+              <option value="left_vert">Left Art + 4 Vertical Options</option>
+              <option value="left_grid">Left Art + 2×2 Grid Options</option>
+              <option value="right_art">Right Art + Left Options</option>
+              <option value="ans_exp">Answer + Explanation Layout</option>
+              <option value="pure">Pure Full-Slide (No Zones)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Timeline Scrubber -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-mono text-slate-400">
+            <span id="scrubberTimeLabel">0.0s / 12.0s</span>
+            <span id="scrubberPhaseLabel" class="text-amber-300 font-sans font-semibold">Voice-Driven Auto-Timing ON</span>
+          </div>
+          <input id="timelineScrubber" type="range" min="0" max="12" step="0.05" value="0" oninput="scrubTimeline(parseFloat(this.value))" class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <!-- Primary Studio Controls -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button id="btnPlaySlide" onclick="togglePlayCurrentSlide()" class="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5">
+            <span>▶️</span> <span id="btnPlaySlideText">Play Preview</span>
+          </button>
+          <button id="btnRecordVoice" onclick="handleVoiceRecordClick()" class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/20 col-span-2 sm:col-span-2">
+            <span>🎙️</span> <span id="btnRecordVoiceText">Record Voice (Unlimited — No 10s Limit)</span>
+          </button>
+          <button id="btnLockNext" onclick="lockAndNextSlide()" class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20">
+            <span>✅</span> <span id="btnLockNextText">Lock & Next</span>
+          </button>
+        </div>
+
+        <!-- Optional Speaker Script / Notes Box -->
+        <div>
+          <textarea id="speakerNotesInput" rows="2" oninput="updateActiveNotes(this.value)" placeholder="📝 Optional Speaker Script / Notes (Yahan apni bolne wali line likh sakte ho — export par nahi dikhega)..." class="w-full bg-studio-950 border border-studio-800 focus:border-amber-400/60 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none resize-y"></textarea>
+        </div>
+
+        <!-- Voiceover Options, Pitch-Safe Speed & Mic Meter -->
+        <div class="bg-studio-950 border border-studio-800 rounded-xl p-2.5 space-y-2 text-[11px]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input id="countdownToggle" type="checkbox" checked class="accent-amber-400" />
+                <span>3-2-1 Countdown</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer text-emerald-300 font-semibold">
+                <input id="autoSyncToggle" type="checkbox" checked onchange="updateGlobalSetting('autoSyncTiming', this.checked); recalcActiveTiming();" class="accent-emerald-500" />
+                <span>⚡ Voice-Driven Auto-Timing</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer text-sky-300 font-semibold">
+                <input id="voicePolishToggle" type="checkbox" checked onchange="updateGlobalSetting('voicePolish', this.checked)" class="accent-sky-400" />
+                <span>✨ 85Hz HPF + Studio Punch</span>
+              </label>
+            </div>
+            <div id="micMeterWrap" class="hidden flex items-center gap-2 flex-1 max-w-[150px]">
+              <span class="text-rose-400 font-bold">MIC</span>
+              <div class="flex-1 h-2 bg-studio-900 rounded-full overflow-hidden border border-studio-800">
+                <div id="micMeterBar" class="h-full bg-emerald-500 transition-all duration-75" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pitch-Safe Speed Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-studio-800/80">
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-400 font-bold">🚀 Pitch-Safe Speed:</span>
+              <span id="lblVoiceSpeed" class="font-mono text-amber-400 font-extrabold">1.06x</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="setActiveVoiceSpeed(1.00)" class="speed-chip px-2 py-0.5 rounded-md bg-studio-850 hover:bg-studio-800 border border-studio-700 font-mono text-[10px]">1.00x</button>
+              <button onclick="setActiveVoiceSpeed(1.06)" class="speed-chip px-2 py-0.5 rounded-md bg-studio-850 hover:bg-studio-800 border border-studio-700 font-mono text-[10px]">1.06x</button>
+              <button onclick="setActiveVoiceSpeed(1.10)" class="speed-chip px-2 py-0.5 rounded-md bg-studio-850 hover:bg-studio-800 border border-studio-700 font-mono text-[10px]">1.10x</button>
+              <button onclick="setActiveVoiceSpeed(1.12)" class="speed-chip px-2 py-0.5 rounded-md bg-studio-850 hover:bg-studio-800 border border-studio-700 font-mono text-[10px]">1.12x</button>
+            </div>
+            <input id="slVoiceSpeed" type="range" min="1.00" max="1.15" step="0.01" value="1.06" oninput="setActiveVoiceSpeed(parseFloat(this.value))" class="w-28 sm:w-36 accent-amber-400" />
+          </div>
+        </div>
+
+        <!-- Saved Voice Strip -->
+        <div id="slideVoiceStrip" class="hidden bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="voiceStripStatus" class="font-bold text-emerald-400">🎙️ Voice Recorded (0.0s)</span>
+          <div class="flex items-center gap-1.5">
+            <button onclick="previewSlideVoiceOnly()" class="px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-200 font-bold text-[11px]">🔊 Listen (Pitch-Safe)</button>
+            <button onclick="handleVoiceRecordClick()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-[11px]">🔄 Retake</button>
+            <button onclick="deleteSlideVoice()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-bold text-[11px]">🗑️ Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-POINT VOICE CRITERIA GATEKEEPER + AI PRONUNCIATION COACH CARD -->
+      <div id="gatekeeperCard" class="hidden bg-studio-900 border border-studio-800 rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-800 pb-2.5">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>🛡️</span> <span>6-Point Voice Gatekeeper & AI Pronunciation Coach</span>
+            </h3>
+            <p class="text-[11px] text-slate-400">Instant acoustic check + Gemini AI pronunciation & tone coach</p>
+          </div>
+          <button id="btnAiPronCheck" onclick="runAiPronunciationCheck()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition shadow-md flex items-center gap-1.5">
+            <span>🤖</span> <span>AI Pronunciation & Tone Check</span>
+          </button>
+        </div>
+
+        <!-- 4 Instant Acoustic Checks -->
+        <div id="acousticChecksGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+
+        <!-- AI Multimodal Coach Result Box -->
+        <div id="aiCoachResultBox" class="hidden rounded-xl p-3 border space-y-2 text-xs"></div>
+      </div>
+
+      <!-- Exported Video Result Card -->
+      <div id="exportResultCard" class="hidden bg-studio-900 border border-emerald-500/40 rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-emerald-400">✅ Audio-Guaranteed HD Video Ready!</h3>
+            <p id="exportResultMeta" class="text-xs text-slate-400">1280×720 HD • 30fps • CapCut Ready</p>
+          </div>
+          <a id="downloadVideoBtn" href="#" download="SlideAnim_v3_HD.webm" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg transition flex items-center gap-1.5">
+            <span>⬇️</span> <span>Download Again</span>
+          </a>
+        </div>
+        <video id="exportedVideoPlayer" controls class="w-full rounded-xl bg-black border border-studio-800 max-h-[300px]"></video>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT COLUMN: AI DETECT, VARIETY ENGINE, MIXER & RANGE EXPORT (3 COLS) ==================== -->
+    <aside class="lg:col-span-3 flex flex-col gap-3 order-3">
+
+      <!-- 1. AI Auto-Detect Layout -->
+      <div class="bg-gradient-to-br from-studio-900 to-studio-850 border border-amber-500/40 rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">✨ Smart AI Auto-Detect</h3>
+          <span class="text-[10px] font-mono text-emerald-400">Gemini Vision</span>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <button id="btnAiDetectSingle" onclick="aiAutoDetectSlide(activeIdx)" class="w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition shadow-md">
+            ✨ AI Auto-Detect This Slide
+          </button>
+          <button id="btnAiDetectAll" onclick="aiAutoDetectAllSlides()" class="w-full py-2 px-3 rounded-xl bg-studio-800 hover:bg-studio-700 border border-amber-500/30 text-amber-300 font-bold text-xs transition">
+            ⚡ Auto-Detect ALL Slides
+          </button>
+        </div>
+        <div id="aiDetectStatus" class="hidden text-[11px] font-medium text-emerald-300 bg-studio-950 border border-studio-800 rounded-lg p-2 text-center"></div>
+      </div>
+
+      <!-- 2. Anti-Mass-Production Variety Engine -->
+      <div class="bg-studio-900 border border-studio-800 rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 border-b border-studio-800 pb-2">🎨 Variety Engine (Monetization Safe)</h3>
+
+        <!-- Slide Type -->
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="typeBtnQ" onclick="setActiveSlideType('Q')" class="py-1.5 rounded-lg text-xs font-bold border transition">❓ Question</button>
+          <button id="typeBtnA" onclick="setActiveSlideType('A')" class="py-1.5 rounded-lg text-xs font-bold border transition">✅ Answer</button>
+          <button id="typeBtnI" onclick="setActiveSlideType('I')" class="py-1.5 rounded-lg text-xs font-bold border transition">🎬 Intro/Out</button>
+        </div>
+
+        <!-- Subject Accent Color Theme -->
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Subject Accent Theme</label>
+          <select id="themeSelect" onchange="updateGlobalSetting('accentTheme', this.value)" class="w-full bg-studio-950 border border-studio-700 rounded-xl px-2.5 py-1.5 text-xs text-amber-300 font-bold outline-none">
+            <option value="gold">👑 Royal Gold (History / Hindi)</option>
+            <option value="teal">⚡ Cyber Teal (Physics / Chem)</option>
+            <option value="emerald">🌿 Forest Emerald (Biology)</option>
+            <option value="crimson">🌅 Sunset Crimson (Kavya / Lit)</option>
+            <option value="indigo">💎 Electric Indigo (English / GK)</option>
+          </select>
+        </div>
+
+        <!-- 5 Zero-Line Styles -->
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Zero-Line Animation Style</label>
+          <select id="animStyleSelect" onchange="setActiveSlideStyle(this.value)" class="w-full bg-studio-950 border border-studio-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 font-bold outline-none">
+            <option value="combo">🔥 Ultra Pro All-in-One (Best)</option>
+            <option value="sheen">✨ Luminous Rim + Sheen</option>
+            <option value="spotlight">🔦 Cinematic Spotlight Focus</option>
+            <option value="poplift">🚀 Bold Pop-Lift + Glow</option>
+            <option value="halo">🌟 Radiant Halo + Reading Bar</option>
+          </select>
+        </div>
+
+        <!-- Custom Multi-Color Highlight Controls (Works on Light & Dark Slides) -->
+        <div class="bg-studio-950 border border-amber-500/30 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase text-amber-300">🎨 Highlight Colors (Any Slide BG)</span>
+            <div class="flex items-center gap-1">
+              <button onclick="applyColorPalette('dark')" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[9px] font-bold text-amber-300" title="Best for Dark Navy Slides">Dark BG</button>
+              <button onclick="applyColorPalette('light')" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[9px] font-bold text-sky-300" title="Best for Cream/White/Yellow Slides">Light BG</button>
+              <button onclick="applyColorPalette('neon')" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[9px] font-bold text-pink-300" title="Ultra Vibrant Neon">Neon</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <label class="cursor-pointer bg-studio-900 border border-studio-800 rounded-lg p-1 flex flex-col items-center gap-0.5">
+              <input id="colQ" type="color" value="#facc15" oninput="updateGlobalSetting('qColor', this.value)" class="w-6 h-5 rounded cursor-pointer bg-transparent border-0" />
+              <span class="text-[9px] font-bold text-slate-300">Question</span>
+            </label>
+            <label class="cursor-pointer bg-studio-900 border border-studio-800 rounded-lg p-1 flex flex-col items-center gap-0.5">
+              <input id="colOpt" type="color" value="#38bdf8" oninput="updateGlobalSetting('optColor', this.value)" class="w-6 h-5 rounded cursor-pointer bg-transparent border-0" />
+              <span class="text-[9px] font-bold text-slate-300">Options</span>
+            </label>
+            <label class="cursor-pointer bg-studio-900 border border-studio-800 rounded-lg p-1 flex flex-col items-center gap-0.5">
+              <input id="colAns" type="color" value="#10b981" oninput="updateGlobalSetting('ansColor', this.value)" class="w-6 h-5 rounded cursor-pointer bg-transparent border-0" />
+              <span class="text-[9px] font-bold text-slate-300">Answer</span>
+            </label>
+            <label class="cursor-pointer bg-studio-900 border border-studio-800 rounded-lg p-1 flex flex-col items-center gap-0.5">
+              <input id="colExp" type="color" value="#f97316" oninput="updateGlobalSetting('expColor', this.value)" class="w-6 h-5 rounded cursor-pointer bg-transparent border-0" />
+              <span class="text-[9px] font-bold text-slate-300">Explain</span>
+            </label>
+          </div>
+          <label class="flex items-center justify-between cursor-pointer text-[10px] font-semibold text-emerald-300 pt-0.5">
+            <span>🛡️ High-Contrast Rim (Light Slides Fix)</span>
+            <input id="chkHighContrast" type="checkbox" checked onchange="updateGlobalSetting('highContrastRim', this.checked)" class="accent-emerald-500" />
+          </label>
+        </div>
+
+        <!-- 4 Entrance Transitions -->
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Slide Entrance Transition</label>
+          <select id="transitionSelect" onchange="setActiveSlideTransition(this.value)" class="w-full bg-studio-950 border border-studio-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 font-bold outline-none">
+            <option value="fadezoom">🎬 Fade-Zoom</option>
+            <option value="glide">💨 Soft Glide Left</option>
+            <option value="crossfade">🎞️ Cinema Cross-Fade</option>
+            <option value="rise">⬆️ Gentle Rise</option>
+          </select>
+        </div>
+
+        <label class="flex items-center justify-between bg-studio-950 border border-amber-500/30 px-2.5 py-2 rounded-xl cursor-pointer text-[11px] font-bold text-amber-300">
+          <span>🎲 Auto-Vary Style & Transitions</span>
+          <input id="chkAutoVary" type="checkbox" checked onchange="updateGlobalSetting('autoVary', this.checked)" class="accent-amber-400" />
+        </label>
+
+        <!-- Timing & Feather Sliders -->
+        <div class="bg-studio-950 border border-studio-800 rounded-xl p-2.5 space-y-2 text-xs">
+          <div>
+            <div class="flex justify-between mb-0.5"><span class="text-slate-300">Slide Duration</span><span id="lblDuration" class="font-mono font-bold text-amber-400">12.0s</span></div>
+            <input id="slDuration" type="range" min="4" max="60" step="0.5" value="12" oninput="setActiveSlideDuration(parseFloat(this.value))" class="w-full accent-amber-400" />
+          </div>
+          <div class="flex items-center justify-between pt-1 border-t border-studio-800">
+            <span class="text-slate-300">Countdown Timer</span>
+            <select id="selCountdown" onchange="setActiveSlideCountdown(parseInt(this.value,10))" class="bg-studio-900 border border-studio-700 rounded-lg px-2 py-1 text-xs font-mono text-rose-300 font-bold outline-none">
+              <option value="0">0s (Off)</option>
+              <option value="3">3s</option>
+              <option value="5" selected>5s</option>
+            </select>
+          </div>
+          <div class="pt-1 border-t border-studio-800">
+            <div class="flex justify-between mb-0.5"><span class="text-slate-300">Edge Feather</span><span id="lblFeather" class="font-mono font-bold text-sky-400">18px</span></div>
+            <input id="slFeather" type="range" min="0" max="35" step="1" value="18" oninput="updateGlobalSetting('edgeFeather', parseInt(this.value,10)); document.getElementById('lblFeather').textContent=this.value+'px'" class="w-full accent-sky-400" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-0.5"><span class="text-slate-300">Animation Punch / Glow</span><span id="lblGlow" class="font-mono font-bold text-emerald-400">110%</span></div>
+            <input id="slGlow" type="range" min="40" max="150" step="5" value="110" oninput="updateGlobalSetting('glowIntensity', parseInt(this.value,10)/100); document.getElementById('lblGlow').textContent=this.value+'%'" class="w-full accent-emerald-400" />
+          </div>
+          <label class="flex items-center justify-between pt-1 border-t border-studio-800 cursor-pointer text-[11px] text-slate-300">
+            <span>⏱️ Floating Bottom Timer Bar</span>
+            <input id="chkBottomTimer" type="checkbox" checked onchange="updateGlobalSetting('showBottomTimer', this.checked)" class="accent-amber-400" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. SFX & BGM Mixer -->
+      <div class="bg-studio-900 border border-studio-800 rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-400 border-b border-studio-800 pb-2">🔊 SFX & BGM Mixer</h3>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <label class="flex items-center gap-1.5 bg-studio-950 px-2 py-1.5 rounded-lg border border-studio-800 cursor-pointer">
+            <input id="sfxWhoosh" type="checkbox" checked onchange="updateGlobalSetting('sfxWhoosh', this.checked)" class="accent-emerald-500" /> Whoosh
+          </label>
+          <label class="flex items-center gap-1.5 bg-studio-950 px-2 py-1.5 rounded-lg border border-studio-800 cursor-pointer">
+            <input id="sfxPop" type="checkbox" checked onchange="updateGlobalSetting('sfxPop', this.checked)" class="accent-emerald-500" /> Option Pop
+          </label>
+          <label class="flex items-center gap-1.5 bg-studio-950 px-2 py-1.5 rounded-lg border border-studio-800 cursor-pointer">
+            <input id="sfxTick" type="checkbox" checked onchange="updateGlobalSetting('sfxTick', this.checked)" class="accent-emerald-500" /> Clock Tick
+          </label>
+          <label class="flex items-center gap-1.5 bg-studio-950 px-2 py-1.5 rounded-lg border border-studio-800 cursor-pointer">
+            <input id="sfxDing" type="checkbox" checked onchange="updateGlobalSetting('sfxDing', this.checked)" class="accent-emerald-500" /> Quiz Ding
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-400 w-14">SFX Vol</span>
+          <input id="sfxVolSlider" type="range" min="0" max="1" step="0.05" value="0.65" oninput="updateAudioVolumes()" class="flex-1 accent-emerald-500" />
+          <span id="sfxVolPct" class="font-mono text-emerald-400 w-9 text-right">65%</span>
+        </div>
+
+        <div class="bg-studio-950 border border-studio-800 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="bgmStatusText" class="text-[11px] text-slate-300 truncate">🎵 No BGM (Optional)</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="document.getElementById('bgmInput').click()" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold">Upload</button>
+              <button id="btnClearBgm" onclick="clearBgm()" class="hidden px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 text-[11px] font-bold">✕</button>
+              <input id="bgmInput" type="file" accept="audio/*" class="hidden" onchange="handleBgmUpload(event)" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400 w-14">BGM Vol</span>
+            <input id="bgmVolSlider" type="range" min="0.04" max="0.30" step="0.01" value="0.12" oninput="updateAudioVolumes()" class="flex-1 accent-amber-400" />
+            <span id="bgmVolPct" class="font-mono text-amber-400 w-9 text-right">12%</span>
+          </div>
+          <p class="text-[10px] text-slate-500">Auto-ducks smoothly when voice plays.</p>
+        </div>
+      </div>
+
+      <!-- 4. Partial / Range Export & Synced .WAV Fallback -->
+      <div class="bg-gradient-to-b from-studio-900 to-studio-950 border border-emerald-500/40 rounded-2xl p-3.5 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🚀 Partial & Full Export</h3>
+          <span class="text-[10px] font-mono text-slate-400">1280×720 HD</span>
+        </div>
+
+        <select id="exportRangeSelect" onchange="toggleCustomRangeInputs()" class="w-full bg-studio-950 border border-studio-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold outline-none">
+          <option value="current">🎯 Current Slide Only</option>
+          <option value="locked">🔒 Locked Slides Only</option>
+          <option value="custom">📐 Custom Range (e.g. Slide 1 to 12)</option>
+          <option value="all" selected>🎞️ Full Deck (All Slides)</option>
+        </select>
+
+        <div id="customRangeBox" class="hidden grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-studio-950 border border-studio-800 rounded-lg px-2 py-1 flex items-center justify-between">
+            <span class="text-slate-400">From:</span>
+            <input id="rangeStartInput" type="number" min="1" value="1" class="w-12 bg-transparent text-right font-mono font-bold text-amber-400 outline-none" />
+          </div>
+          <div class="bg-studio-950 border border-studio-800 rounded-lg px-2 py-1 flex items-center justify-between">
+            <span class="text-slate-400">To:</span>
+            <input id="rangeEndInput" type="number" min="1" value="2" class="w-12 bg-transparent text-right font-mono font-bold text-amber-400 outline-none" />
+          </div>
+        </div>
+
+        <button onclick="startExportVideo()" class="w-full py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2">
+          <span>🎬</span> <span>Export HD Video (Audio-Guaranteed)</span>
+        </button>
+
+        <button onclick="exportSyncedMasterWav()" class="w-full py-2.5 px-3 rounded-xl bg-studio-850 hover:bg-studio-800 border border-amber-500/40 text-amber-300 font-extrabold text-xs transition flex items-center justify-center gap-2">
+          <span>🎧</span> <span>Export Synced Master Audio (.WAV)</span>
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== EXPORT PROGRESS MODAL ==================== -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-rose-500 animate-pulse"></span>
+          <span>Rendering HD Video (Audio-Locked)...</span>
+        </h3>
+        <span id="exportElapsedLabel" class="font-mono text-xs text-amber-400">00:00</span>
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex justify-between text-xs">
+          <span id="exportSlideStatus" class="text-slate-200 font-bold">Slide 1 / 2</span>
+          <span id="exportPctLabel" class="font-mono text-emerald-400 font-bold">0%</span>
+        </div>
+        <div class="w-full h-3 bg-studio-950 rounded-full overflow-hidden border border-studio-800">
+          <div id="exportProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        Tab open rakhein — silent audio keep-alive active hai taaki Chrome/Android par sound kabhi drop na ho!
+      </p>
+      <div class="flex justify-end">
+        <button onclick="cancelExport()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">Cancel Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">⚙️ Studio Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-slate-300 block">Optional: Google AI Studio API Key (For Offline Chrome)</label>
+        <input id="apiKeyInput" type="password" placeholder="AIzaSy... (Canvas preview mein khali chhod do)" class="w-full bg-studio-950 border border-studio-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none" />
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Gemini Canvas preview mein AI Auto-Detect aur AI Pronunciation Coach bina key ke chalega. Offline Chrome mein use karne ke liye free Google AI Studio key paste karein.
+        </p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-studio-800 text-slate-300 text-xs font-bold">Cancel</button>
+        <button onclick="saveSettingsModal()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">Confirm</h3>
+      <p id="confirmMsg" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-studio-800 text-slate-300 text-xs font-bold">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. CONSTANTS: ZONES, PRESETS, 5 SUBJECT THEMES, VARIETY ARRAYS
+    // =========================================================================
+    const ZONE_META = {
+      image:       { label: 'Image',       color: '#38bdf8' },
+      question:    { label: 'Question',    color: '#fbbf24' },
+      option:      { label: 'Option',      color: '#818cf8' },
+      answer:      { label: 'Answer',      color: '#34d399' },
+      explanation: { label: 'Explanation', color: '#fb923c' },
+      timer:       { label: 'Timer',       color: '#f43f5e' }
+    };
+
+    const SUBJECT_THEMES = {
+      gold:    { rgb: '251, 191, 36',  hex: '#fbbf24', hex2: '#f43f5e', ansRgb: '52, 211, 153', sparkles: ['#fbbf24', '#34d399', '#ffffff', '#f59e0b'] },
+      teal:    { rgb: '56, 189, 248',  hex: '#38bdf8', hex2: '#06b6d4', ansRgb: '45, 212, 191', sparkles: ['#38bdf8', '#2dd4bf', '#ffffff', '#0ea5e9'] },
+      emerald: { rgb: '52, 211, 153',  hex: '#34d399', hex2: '#10b981', ansRgb: '16, 185, 129', sparkles: ['#34d399', '#a7f3d0', '#ffffff', '#fbbf24'] },
+      crimson: { rgb: '251, 113, 133', hex: '#fb7185', hex2: '#f97316', ansRgb: '52, 211, 153', sparkles: ['#fb7185', '#fb923c', '#ffffff', '#fde047'] },
+      indigo:  { rgb: '129, 140, 248', hex: '#818cf8', hex2: '#a855f7', ansRgb: '52, 211, 153', sparkles: ['#818cf8', '#c084fc', '#ffffff', '#38bdf8'] }
+    };
+
+    const VARIETY_STYLES = ['combo', 'sheen', 'spotlight', 'poplift', 'halo'];
+    const VARIETY_TRANSITIONS = ['fadezoom', 'glide', 'crossfade', 'rise'];
+
+    const COLOR_PALETTES = {
+      dark:  { qColor: '#facc15', optColor: '#38bdf8', ansColor: '#10b981', expColor: '#f97316' },
+      light: { qColor: '#d97706', optColor: '#2563eb', ansColor: '#059669', expColor: '#dc2626' },
+      neon:  { qColor: '#fde047', optColor: '#e879f9', ansColor: '#22c55e', expColor: '#06b6d4' }
+    };
+
+    const QUICK_PRESETS = {
+      left_vert: [
+        { type: 'question', label: 'Question', x: 0.02, y: 0.015, w: 0.96, h: 0.135, order: 1 },
+        { type: 'image',    label: 'Artwork',  x: 0.035, y: 0.175, w: 0.43, h: 0.76, order: 0 },
+        { type: 'option',   label: 'Option A', x: 0.50, y: 0.19, w: 0.47, h: 0.13, order: 2 },
+        { type: 'option',   label: 'Option B', x: 0.50, y: 0.35, w: 0.47, h: 0.13, order: 3 },
+        { type: 'option',   label: 'Option C', x: 0.50, y: 0.51, w: 0.47, h: 0.13, order: 4 },
+        { type: 'option',   label: 'Option D', x: 0.50, y: 0.67, w: 0.47, h: 0.13, order: 5 },
+        { type: 'timer',    label: 'Timer',    x: 0.78, y: 0.87, w: 0.19, h: 0.08, order: 6 }
+      ],
+      left_grid: [
+        { type: 'question', label: 'Question', x: 0.02, y: 0.015, w: 0.96, h: 0.135, order: 1 },
+        { type: 'image',    label: 'Artwork',  x: 0.035, y: 0.175, w: 0.42, h: 0.76, order: 0 },
+        { type: 'option',   label: 'Option A', x: 0.49, y: 0.22, w: 0.23, h: 0.16, order: 2 },
+        { type: 'option',   label: 'Option B', x: 0.74, y: 0.22, w: 0.23, h: 0.16, order: 3 },
+        { type: 'option',   label: 'Option C', x: 0.49, y: 0.41, w: 0.23, h: 0.16, order: 4 },
+        { type: 'option',   label: 'Option D', x: 0.74, y: 0.41, w: 0.23, h: 0.16, order: 5 }
+      ],
+      right_art: [
+        { type: 'question', label: 'Question', x: 0.02, y: 0.015, w: 0.96, h: 0.135, order: 1 },
+        { type: 'image',    label: 'Artwork',  x: 0.53, y: 0.175, w: 0.43, h: 0.76, order: 0 },
+        { type: 'option',   label: 'Option A', x: 0.03, y: 0.20, w: 0.47, h: 0.13, order: 2 },
+        { type: 'option',   label: 'Option B', x: 0.03, y: 0.36, w: 0.47, h: 0.13, order: 3 },
+        { type: 'option',   label: 'Option C', x: 0.03, y: 0.52, w: 0.47, h: 0.13, order: 4 },
+        { type: 'option',   label: 'Option D', x: 0.03, y: 0.68, w: 0.47, h: 0.13, order: 5 }
+      ],
+      ans_exp: [
+        { type: 'image',       label: 'Artwork',     x: 0.035, y: 0.175, w: 0.43, h: 0.76, order: 0 },
+        { type: 'answer',      label: 'Correct Ans', x: 0.73, y: 0.21, w: 0.24, h: 0.17, order: 1 },
+        { type: 'explanation', label: 'Explanation', x: 0.49, y: 0.62, w: 0.48, h: 0.31, order: 2 }
+      ],
+      pure: []
+    };
+
+    // =========================================================================
+    // 2. STATE, OFFSCREEN CANVASES & INDEXEDDB
+    // =========================================================================
+    let slides = [];
+    let activeIdx = 0;
+    let editZonesMode = false;
+    let selectedZoneId = null;
+
+    let settings = {
+      accentTheme: 'gold',
+      autoVary: true,
+      autoSyncTiming: true,
+      edgeFeather: 18,
+      glowIntensity: 1.10,
+      highContrastRim: true,
+      qColor: '#facc15',
+      optColor: '#38bdf8',
+      ansColor: '#10b981',
+      expColor: '#f97316',
+      showBottomTimer: true,
+      voicePolish: true,
+      sfxWhoosh: true,
+      sfxPop: true,
+      sfxTick: true,
+      sfxDing: true,
+      sfxVol: 0.65,
+      bgmVol: 0.12
+    };
+
+    const imgCache = new Map();
+    const canvas = document.getElementById('studioCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const offArt = document.createElement('canvas');
+    offArt.width = 1280; offArt.height = 720;
+    const offArtCtx = offArt.getContext('2d');
+
+    const offSpot = document.createElement('canvas');
+    offSpot.width = 1280; offSpot.height = 720;
+    const offSpotCtx = offSpot.getContext('2d');
+
+    let playState = {
+      mode: 'IDLE', // IDLE | PLAY_SLIDE | REC_VOICE | EXPORT
+      queue: [],
+      queuePos: 0,
+      slideIdx: 0,
+      elapsed: 0,
+      lastPopIdx: -1,
+      lastTickSec: -1,
+      particles: [],
+      exportStartTime: 0
+    };
+    let lastFrameTime = performance.now();
+    let dragState = null;
+
+    // Web Audio Engine (Pitch-Safe Voice Element + Keep-Alive Oscillator)
+    let audioCtx = null;
+    let masterAudioDest = null;
+    let sfxGain = null;
+    let bgmGain = null;
+    let bgmBuffer = null;
+    let bgmSource = null;
+    let keepAliveOsc = null;
+
+    let voiceAudioEl = null;
+    let voiceElUrl = null;
+    let voiceGainNode = null;
+    let voiceHpfNode = null;
+    let voiceCompNode = null;
+
+    let voiceRecorder = null;
+    let voiceChunks = [];
+    let micStream = null;
+    let micAnalyser = null;
+    let countdownTimerId = null;
+    let recStartTime = 0;
+
+    let exportRecorder = null;
+    let exportChunks = [];
+    let exportCancelled = false;
+    let exportedUrl = null;
+
+    let db = null;
+    const DB_NAME = 'SlideAnimStudioProV3DB';
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('state')) d.createObjectStore('state');
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function saveToDB() {
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction('state', 'readwrite');
+        tx.objectStore('state').put({ slides, settings }, 'v3_master');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    async function loadFromDB() {
+      if (!db) return null;
+      return new Promise((resolve) => {
+        const tx = db.transaction('state', 'readonly');
+        const req = tx.objectStore('state').get('v3_master');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    // =========================================================================
+    // 3. DEMO SLIDES GENERATOR
+    // =========================================================================
+    function buildDemoSlideUrl(variant) {
+      const c = document.createElement('canvas');
+      c.width = 1280; c.height = 720;
+      const g = c.getContext('2d');
+
+      if (variant === 1) {
+        const bg = g.createLinearGradient(0, 0, 1280, 720);
+        bg.addColorStop(0, '#0b1636'); bg.addColorStop(1, '#050a1a');
+        g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
+        g.fillStyle = '#112252'; g.fillRect(0, 0, 1280, 108);
+        g.fillStyle = '#d4af37'; g.fillRect(0, 104, 1280, 4);
+
+        g.fillStyle = '#facc15'; roundRectPath(g, 26, 26, 155, 48, 24); g.fill();
+        g.fillStyle = '#0b1636'; g.font = '800 22px "Noto Sans Devanagari", Inter, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('प्रश्न 1 / 10', 103, 51);
+
+        g.fillStyle = '#ffffff'; g.font = '800 32px "Noto Sans Devanagari", Inter, sans-serif';
+        g.textAlign = 'left';
+        g.fillText("प्रश्न: 'आँखों देखा गदर' पाठ के मूल लेखक कौन हैं?", 205, 52);
+
+        const fx = 44, fy = 132, fw = 544, fh = 540;
+        const artBg = g.createLinearGradient(fx, fy, fx, fy + fh);
+        artBg.addColorStop(0, '#d97706'); artBg.addColorStop(0.55, '#78350f'); artBg.addColorStop(1, '#1c1208');
+        g.fillStyle = artBg; roundRectPath(g, fx, fy, fw, fh, 18); g.fill();
+        g.strokeStyle = '#d4af37'; g.lineWidth = 5; g.stroke();
+        g.font = '130px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('🧘‍♂️', fx + fw / 2, fy + 240);
+        g.fillStyle = '#fef3c7'; g.font = '700 24px "Noto Sans Devanagari", sans-serif';
+        g.fillText('पं० विष्णुभट गोडसे (1857)', fx + fw / 2, fy + 420);
+
+        const opts = ['(A) आचार्य रामचंद्र शुक्ल', '(B) पं० विष्णुभट गोडसे वरसईकर', '(C) हरिशंकर परसाई', '(D) मुंशी प्रेमचंद'];
+        opts.forEach((txt, i) => {
+          const oy = 144 + i * 112;
+          g.fillStyle = '#152b63'; roundRectPath(g, 642, oy, 596, 90, 18); g.fill();
+          g.strokeStyle = '#3b5998'; g.lineWidth = 2; g.stroke();
+          g.fillStyle = '#f8fafc'; g.font = '700 27px "Noto Sans Devanagari", sans-serif';
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillText(txt, 672, oy + 45);
+        });
+
+        g.fillStyle = '#f59e0b'; roundRectPath(g, 1005, 626, 232, 48, 24); g.fill();
+        g.fillStyle = '#070b14'; g.font = '800 21px "Noto Sans Devanagari", sans-serif';
+        g.textAlign = 'center'; g.fillText('⏱️ 5 सेकंड सोचें...', 1121, 651);
+      } else {
+        const bg = g.createLinearGradient(0, 0, 1280, 720);
+        bg.addColorStop(0, '#f3e5c8'); bg.addColorStop(1, '#dfc596');
+        g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
+        g.fillStyle = '#5c111b'; g.fillRect(0, 0, 1280, 102);
+        g.fillStyle = '#d4af37'; g.fillRect(0, 98, 1280, 4);
+
+        g.fillStyle = '#facc15'; roundRectPath(g, 26, 24, 155, 46, 23); g.fill();
+        g.fillStyle = '#5c111b'; g.font = '800 22px "Noto Sans Devanagari", sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('उत्तर 1 / 10', 103, 48);
+
+        g.fillStyle = '#ffffff'; g.font = '800 30px "Noto Sans Devanagari", sans-serif';
+        g.textAlign = 'left';
+        g.fillText("सही उत्तर एवं परीक्षा मंत्र — 'आँखों देखा गदर'", 205, 49);
+
+        const fx = 720, fy = 128, fw = 520, fh = 550;
+        const artBg = g.createLinearGradient(fx, fy, fx, fy + fh);
+        artBg.addColorStop(0, '#991b1b'); artBg.addColorStop(0.6, '#451a03'); artBg.addColorStop(1, '#1c1917');
+        g.fillStyle = artBg; roundRectPath(g, fx, fy, fw, fh, 18); g.fill();
+        g.strokeStyle = '#b8860b'; g.lineWidth = 5; g.stroke();
+        g.font = '135px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('📜', fx + fw / 2, fy + 245);
+        g.fillStyle = '#fde68a'; g.font = '700 24px "Noto Sans Devanagari", sans-serif';
+        g.fillText('1857 का प्रत्यक्ष इतिहास', fx + fw / 2, fy + 430);
+
+        const opts = ['(A) रामचंद्र शुक्ल', '(B) विष्णुभट गोडसे', '(C) हरिशंकर परसाई', '(D) मुंशी प्रेमचंद'];
+        const coords = [{ x: 36, y: 142 }, { x: 368, y: 142 }, { x: 36, y: 274 }, { x: 368, y: 274 }];
+        opts.forEach((txt, i) => {
+          const p = coords[i];
+          const isCorr = i === 1;
+          g.fillStyle = isCorr ? '#047857' : '#1e293b';
+          roundRectPath(g, p.x, p.y, 314, 112, 16); g.fill();
+          g.strokeStyle = isCorr ? '#34d399' : '#64748b'; g.lineWidth = isCorr ? 4 : 2; g.stroke();
+          g.fillStyle = isCorr ? '#ffffff' : '#cbd5e1';
+          g.font = '700 22px "Noto Sans Devanagari", sans-serif';
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(txt, p.x + 157, p.y + 56);
+        });
+
+        g.fillStyle = '#1c1917'; roundRectPath(g, 36, 424, 646, 250, 20); g.fill();
+        g.strokeStyle = '#d4af37'; g.lineWidth = 3; g.stroke();
+        g.fillStyle = '#fbbf24'; g.font = '800 23px "Noto Sans Devanagari", sans-serif';
+        g.textAlign = 'center'; g.fillText('💡 परीक्षा मंत्र / व्याख्या', 359, 466);
+        g.fillStyle = '#f8fafc'; g.font = '600 22px "Noto Sans Devanagari", sans-serif';
+        g.fillText('पं० विष्णुभट गोडसे कोई पेशेवर लेखक नहीं, बल्कि एक विद्वान', 359, 534);
+        g.fillText('पुरोहित थे जिन्होंने 1857 के गदर को अपनी आँखों से देखा।', 359, 578);
+      }
+      return c.toDataURL('image/jpeg', 0.9);
+    }
+
+    async function loadDemoSlides() {
+      stopAll();
+      await document.fonts.ready;
+      slides = [
+        {
+          id: 'demo_1', name: 'Demo Q1 (Left Art + Vert)', dataUrl: buildDemoSlideUrl(1),
+          type: 'Q', style: 'combo', transition: 'fadezoom', duration: 12, countdownSec: 5,
+          locked: false, notes: "प्रश्न 1: 'आँखों देखा गदर' पाठ के मूल लेखक कौन हैं?",
+          voiceBlob: null, voiceDuration: 0, voiceSpeed: 1.06, acousticChecks: null, aiCheck: null,
+          zones: [
+            { id: 'z1', type: 'question', label: 'Question', x: 0.02, y: 0.015, w: 0.96, h: 0.135, order: 1 },
+            { id: 'z2', type: 'image',    label: 'Artwork',  x: 0.036, y: 0.185, w: 0.422, h: 0.745, order: 0 },
+            { id: 'z3', type: 'option',   label: 'Option A', x: 0.50, y: 0.20, w: 0.468, h: 0.125, order: 2 },
+            { id: 'z4', type: 'option',   label: 'Option B', x: 0.50, y: 0.355, w: 0.468, h: 0.125, order: 3 },
+            { id: 'z5', type: 'option',   label: 'Option C', x: 0.50, y: 0.51, w: 0.468, h: 0.125, order: 4 },
+            { id: 'z6', type: 'option',   label: 'Option D', x: 0.50, y: 0.665, w: 0.468, h: 0.125, order: 5 },
+            { id: 'z7', type: 'timer',    label: 'Timer',    x: 0.785, y: 0.87, w: 0.182, h: 0.07, order: 6 }
+          ]
+        },
+        {
+          id: 'demo_2', name: 'Demo Ans 1 (Right Art + 2x2)', dataUrl: buildDemoSlideUrl(2),
+          type: 'A', style: 'spotlight', transition: 'glide', duration: 8, countdownSec: 0,
+          locked: false, notes: "सही उत्तर है ऑप्शन B, पंडित विष्णुभट गोडसे वरसईकर। वे एक विद्वान पुरोहित थे जिन्होंने 1857 का गदर अपनी आँखों से देखा।",
+          voiceBlob: null, voiceDuration: 0, voiceSpeed: 1.06, acousticChecks: null, aiCheck: null,
+          zones: [
+            { id: 'z8',  type: 'image',       label: 'Right Art',   x: 0.563, y: 0.178, w: 0.405, h: 0.76, order: 0 },
+            { id: 'z9',  type: 'answer',      label: 'Correct (B)', x: 0.287, y: 0.197, w: 0.246, h: 0.156, order: 1 },
+            { id: 'z10', type: 'explanation', label: 'Explanation', x: 0.028, y: 0.588, w: 0.505, h: 0.348, order: 2 }
+          ]
+        }
+      ];
+      activeIdx = 0; selectedZoneId = null;
+      preloadSlideImages();
+      await saveToDB();
+      renderUI();
+      showToast('2 Demo Slides load ho gayi! Record Voice ya Play Preview try karo. ✨', 'success');
+    }
+
+    // =========================================================================
+    // 4. INIT & HELPERS
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await initDB();
+        const saved = await loadFromDB();
+        if (saved && saved.slides && saved.slides.length > 0) {
+          slides = saved.slides;
+          settings = { ...settings, ...(saved.settings || {}) };
+          preloadSlideImages();
+        } else {
+          await loadDemoSlides();
+        }
+      } catch (err) {
+        await loadDemoSlides();
+      }
+      syncGlobalUI();
+      renderUI();
+      setupDropzone();
+      setupCanvasPointerEvents();
+      requestAnimationFrame(renderLoop);
+    });
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = {
+        info: 'bg-studio-800 border-studio-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 ${cls[type] || cls.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; setTimeout(() => el.remove(), 300); }, 3500);
+    }
+
+    function escapeHtml(s) { return (s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, isNaN(v) ? min : v)); }
+    function hexToRgb(hex) {
+      const h = (hex || '#fbbf24').replace('#', '');
+      const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+      return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+    }
+
+    async function applyColorPalette(key) {
+      const p = COLOR_PALETTES[key];
+      if (!p) return;
+      settings.qColor = p.qColor;
+      settings.optColor = p.optColor;
+      settings.ansColor = p.ansColor;
+      settings.expColor = p.expColor;
+      settings.highContrastRim = (key === 'light') ? true : settings.highContrastRim;
+      syncGlobalUI();
+      await saveToDB();
+      showToast(`Color Palette "${key.toUpperCase()}" apply ho gaya! 🎨`, 'success');
+    }
+
+    function preloadSlideImages() {
+      slides.forEach(s => {
+        if (s.dataUrl && !imgCache.has(s.dataUrl)) {
+          const img = new Image();
+          img.src = s.dataUrl;
+          imgCache.set(s.dataUrl, img);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. VOICE-DRIVEN AUTO-TIMING CALCULATOR
+    // =========================================================================
+    function getSlideTiming(slide) {
+      const speed = slide.voiceSpeed || 1.06;
+      const effVoice = (slide.voiceBlob && slide.voiceDuration > 0) ? (slide.voiceDuration / speed) : 0;
+      const opts = (slide.zones || []).filter(z => z.type === 'option').sort((a, b) => a.order - b.order);
+      const cd = slide.type === 'Q' ? (slide.countdownSec ?? 5) : 0;
+
+      if (slide.type === 'Q') {
+        const qEnd = Math.max(2.6, effVoice > 0 ? effVoice + 0.35 : 2.6);
+        const optStart = qEnd;
+        const optStep = 0.75;
+        const optsEnd = optStart + opts.length * optStep;
+        const timerStart = optsEnd + 0.1;
+        const autoDur = Number((timerStart + cd + 0.4).toFixed(1));
+        return { effVoice, qEnd, optStart, optStep, optsEnd, timerStart, cd, autoDur, opts };
+      } else if (slide.type === 'A') {
+        const expEnd = Math.max(5.5, effVoice > 0 ? effVoice + 0.5 : 5.5);
+        const autoDur = Number(Math.max(6.5, effVoice > 0 ? effVoice + 0.9 : 8.0).toFixed(1));
+        return { effVoice, expEnd, autoDur, cd: 0, opts: [] };
+      } else {
+        const autoDur = Number(Math.max(6.0, effVoice > 0 ? effVoice + 0.8 : 8.0).toFixed(1));
+        return { effVoice, autoDur, cd: 0, opts: [] };
+      }
+    }
+
+    async function recalcActiveTiming() {
+      const cur = slides[activeIdx];
+      if (!cur) return;
+      if (settings.autoSyncTiming) {
+        const tm = getSlideTiming(cur);
+        cur.duration = tm.autoDur;
+        await saveToDB();
+      }
+      renderUI();
+    }
+
+    // =========================================================================
+    // 6. PDF & MULTI-IMAGE UPLOAD
+    // =========================================================================
+    function setupDropzone() {
+      const dz = document.getElementById('uploadDropzone');
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-amber-400', 'bg-studio-850'); });
+      dz.addEventListener('dragleave', () => { dz.classList.remove('border-amber-400', 'bg-studio-850'); });
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-amber-400', 'bg-studio-850');
+        const files = Array.from(e.dataTransfer.files || []);
+        const pdf = files.find(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+        if (pdf) processPdfFile(pdf);
+        else {
+          const imgs = files.filter(f => f.type.startsWith('image/'));
+          if (imgs.length) processImageFiles(imgs);
+        }
+      });
+    }
+
+    function handlePdfUpload(e) { const f = e.target.files?.[0]; if (f) processPdfFile(f); e.target.value = ''; }
+
+    async function processPdfFile(file) {
+      if (!window.pdfjsLib) { showToast('PDF.js load nahi hua.', 'error'); return; }
+      stopAll();
+      const wrap = document.getElementById('pdfProgressWrap');
+      wrap.classList.remove('hidden');
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const imported = [];
+        const off = document.createElement('canvas'); off.width = 1280; off.height = 720;
+        const og = off.getContext('2d');
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const pct = Math.round((p / pdf.numPages) * 100);
+          document.getElementById('pdfProgressText').textContent = `Page ${p}/${pdf.numPages}...`;
+          document.getElementById('pdfProgressPct').textContent = `${pct}%`;
+          document.getElementById('pdfProgressBar').style.width = `${pct}%`;
+
+          const page = await pdf.getPage(p);
+          const vp1 = page.getViewport({ scale: 1 });
+          const scale = Math.min(1280 / vp1.width, 720 / vp1.height);
+          const vp = page.getViewport({ scale });
+          og.fillStyle = '#060913'; og.fillRect(0, 0, 1280, 720);
+          og.save(); og.translate((1280 - vp.width) / 2, (720 - vp.height) / 2);
+          await page.render({ canvasContext: og, viewport: vp }).promise;
+          og.restore();
+
+          const isOdd = p % 2 === 1;
+          const defaultPreset = isOdd ? QUICK_PRESETS.left_vert : QUICK_PRESETS.ans_exp;
+          imported.push({
+            id: 'pdf_' + Date.now() + '_' + p,
+            name: `Page ${p}`,
+            dataUrl: off.toDataURL('image/jpeg', 0.88),
+            type: isOdd ? 'Q' : 'A',
+            style: VARIETY_STYLES[(p - 1) % VARIETY_STYLES.length],
+            transition: VARIETY_TRANSITIONS[(p - 1) % VARIETY_TRANSITIONS.length],
+            duration: isOdd ? 12 : 8, countdownSec: isOdd ? 5 : 0,
+            locked: false, notes: '',
+            voiceBlob: null, voiceDuration: 0, voiceSpeed: 1.06, acousticChecks: null, aiCheck: null,
+            zones: defaultPreset.map((z, zi) => ({ ...z, id: `pdfz_${p}_${zi}_${Date.now()}` }))
+          });
+        }
+        slides = imported; activeIdx = 0; selectedZoneId = null;
+        preloadSlideImages(); await saveToDB(); renderUI();
+        showToast(`${pdf.numPages} PDF slides Smart Zones ke saath ready hain! Play dabao ya "⚡ Auto-Detect ALL" se fine-tune karo.`, 'success');
+      } catch (err) {
+        showToast('PDF error: ' + err.message, 'error');
+      } finally { wrap.classList.add('hidden'); }
+    }
+
+    function handleMultiImageUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length) processImageFiles(files);
+      e.target.value = '';
+    }
+
+    async function processImageFiles(files) {
+      stopAll();
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+      const off = document.createElement('canvas'); off.width = 1280; off.height = 720;
+      const og = off.getContext('2d');
+      const added = [];
+      for (let i = 0; i < files.length; i++) {
+        const img = await loadImgFile(files[i]);
+        og.fillStyle = '#060913'; og.fillRect(0, 0, 1280, 720);
+        const s = Math.min(1280 / img.width, 720 / img.height);
+        const dw = img.width * s, dh = img.height * s;
+        og.drawImage(img, (1280 - dw) / 2, (720 - dh) / 2, dw, dh);
+        const idxTotal = slides.length + i + 1;
+        const isOdd = idxTotal % 2 === 1;
+        const defaultPreset = isOdd ? QUICK_PRESETS.left_vert : QUICK_PRESETS.ans_exp;
+        added.push({
+          id: 'img_' + Date.now() + '_' + i,
+          name: files[i].name.replace(/\.[^.]+$/, ''),
+          dataUrl: off.toDataURL('image/jpeg', 0.88),
+          type: isOdd ? 'Q' : 'A',
+          style: VARIETY_STYLES[i % VARIETY_STYLES.length],
+          transition: VARIETY_TRANSITIONS[i % VARIETY_TRANSITIONS.length],
+          duration: isOdd ? 12 : 8, countdownSec: isOdd ? 5 : 0,
+          locked: false, notes: '',
+          voiceBlob: null, voiceDuration: 0, voiceSpeed: 1.06, acousticChecks: null, aiCheck: null,
+          zones: defaultPreset.map((z, zi) => ({ ...z, id: `imgz_${i}_${zi}_${Date.now()}` }))
+        });
+      }
+      if (slides.length === 2 && slides[0].id === 'demo_1') { slides = added; activeIdx = 0; }
+      else { slides.push(...added); activeIdx = slides.length - added.length; }
+      selectedZoneId = null; preloadSlideImages(); await saveToDB(); renderUI();
+      showToast(`${added.length} slides load ho gayi!`, 'success');
+    }
+
+    function loadImgFile(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = (e) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = e.target.result; };
+        r.onerror = reject; r.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 7. GEMINI API HELPER (AUTO-DETECT ZONES + AI PRONUNCIATION COACH)
+    // =========================================================================
+    async function callGeminiApi(payload, retries = 3) {
+      const savedKey = (localStorage.getItem('slideanim_v3_apikey') || '').trim();
+      const apiKey = savedKey || "";
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      let delay = 1000;
+      for (let i = 0; i <= retries; i++) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) return await res.json();
+        if (i === retries) throw new Error(`HTTP ${res.status}`);
+        await new Promise(r => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+
+    async function aiAutoDetectSlide(idx, silent = false) {
+      const slide = slides[idx]; if (!slide) return false;
+      const btn = document.getElementById('btnAiDetectSingle');
+      const statusEl = document.getElementById('aiDetectStatus');
+      if (!silent) {
+        btn.disabled = true; btn.textContent = '⏳ AI Detecting...';
+        statusEl.classList.remove('hidden'); statusEl.textContent = `Slide ${idx + 1} scan ho raha hai...`;
+      }
+      try {
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: `Analyze this 16:9 educational quiz slide and return exact normalized bounding boxes (0.0 to 1.0) for its elements:
+- slideType: "Q" (Question), "A" (Answer/Explanation), or "I" (Intro/Outro).
+- zones: array of { type ("image"|"question"|"option"|"answer"|"explanation"|"timer"), label, x, y, w, h, order }.` },
+              { inlineData: { mimeType: 'image/jpeg', data: slide.dataUrl.split(',')[1] } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                slideType: { type: 'STRING' },
+                zones: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      type: { type: 'STRING' }, label: { type: 'STRING' },
+                      x: { type: 'NUMBER' }, y: { type: 'NUMBER' },
+                      w: { type: 'NUMBER' }, h: { type: 'NUMBER' }, order: { type: 'INTEGER' }
+                    },
+                    required: ['type', 'label', 'x', 'y', 'w', 'h', 'order']
+                  }
+                }
+              },
+              required: ['slideType', 'zones']
+            }
+          }
+        };
+        const data = await callGeminiApi(payload);
+        const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+        slide.type = ['Q', 'A', 'I'].includes(parsed.slideType) ? parsed.slideType : slide.type;
+        slide.countdownSec = slide.type === 'Q' ? 5 : 0;
+        slide.zones = (parsed.zones || []).map((z, i) => ({
+          id: 'ai_' + Date.now() + '_' + i,
+          type: ZONE_META[z.type] ? z.type : 'option',
+          label: z.label || z.type,
+          x: clamp(z.x, 0, 0.95), y: clamp(z.y, 0, 0.95),
+          w: clamp(z.w, 0.05, 1.0 - clamp(z.x, 0, 0.95)),
+          h: clamp(z.h, 0.04, 1.0 - clamp(z.y, 0, 0.95)),
+          order: typeof z.order === 'number' ? z.order : i
+        }));
+        if (settings.autoSyncTiming) slide.duration = getSlideTiming(slide).autoDur;
+        await saveToDB();
+        if (!silent) {
+          renderUI();
+          statusEl.textContent = `✅ ${slide.zones.length} Zones detected!`;
+          showToast(`Slide ${idx + 1}: ${slide.zones.length} zones auto-detect ho gaye! ✨`, 'success');
+        }
+        return true;
+      } catch (err) {
+        if (!silent) {
+          statusEl.textContent = '⚠️ AI offline — "✏️ Edit Zones" ya Quick Presets use karo!';
+          showToast('AI Auto-Detect connect nahi hua (Offline ho toh ⚙️ Settings mein API Key daalo).', 'warning');
+        }
+        return false;
+      } finally {
+        if (!silent) { btn.disabled = false; btn.textContent = '✨ AI Auto-Detect This Slide'; }
+      }
+    }
+
+    async function aiAutoDetectAllSlides() {
+      if (!slides.length) return;
+      const btn = document.getElementById('btnAiDetectAll');
+      const statusEl = document.getElementById('aiDetectStatus');
+      btn.disabled = true; statusEl.classList.remove('hidden');
+      let ok = 0;
+      for (let i = 0; i < slides.length; i++) {
+        statusEl.textContent = `⚡ Scanning Slide ${i + 1} / ${slides.length}...`;
+        if (await aiAutoDetectSlide(i, true)) ok++;
+        renderUI();
+      }
+      btn.disabled = false;
+      statusEl.textContent = `✅ Done! ${ok} / ${slides.length} slides detected.`;
+      showToast(`${ok} / ${slides.length} slides auto-detect ho gaye!`, ok > 0 ? 'success' : 'warning');
+    }
+
+    async function runAiPronunciationCheck() {
+      const slide = slides[activeIdx];
+      if (!slide || !slide.voiceBlob) { showToast('Pehle voice record karo!', 'warning'); return; }
+      const btn = document.getElementById('btnAiPronCheck');
+      const orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = `<span class="animate-spin">⏳</span> <span>AI Listening...</span>`;
+
+      try {
+        const ac = ensureAudio();
+        const dec = await ac.decodeAudioData((await slide.voiceBlob.arrayBuffer()).slice(0));
+        const off = new OfflineAudioContext(1, Math.ceil(dec.duration * 16000), 16000);
+        const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start(0);
+        const resampled = await off.startRendering();
+        const audioB64 = await blobToBase64(encodeWav16Bit(resampled));
+        const imgB64 = slide.dataUrl.split(',')[1];
+
+        const prompt = `You are a friendly, strict Indian YouTube Educational Voiceover Coach.
+Compare the speaker's recorded voiceover against the Hindi/English text visible on the attached ${slide.type === 'Q' ? 'Question' : 'Answer/Explanation'} slide.
+${slide.notes ? `Speaker notes: "${slide.notes}"` : ''}
+Note: On Question slides, the speaker is SUPPOSED to read ONLY the Question (NOT options A/B/C/D).
+Return STRICT JSON:
+- verdict: "PASS" or "RETAKE"
+- score: integer 0-100
+- pronunciation: short Hinglish assessment of pronunciation clarity
+- tone: short Hinglish assessment of teacher energy & pacing
+- missedWords: array of strings (any skipped or mispronounced words; empty if none)
+- sudhaarGuide: actionable 1-2 line Hinglish tip on how to improve (or praise if PASS).`;
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: 'audio/wav', data: audioB64 } },
+              { inlineData: { mimeType: 'image/jpeg', data: imgB64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                verdict: { type: 'STRING' },
+                score: { type: 'INTEGER' },
+                pronunciation: { type: 'STRING' },
+                tone: { type: 'STRING' },
+                missedWords: { type: 'ARRAY', items: { type: 'STRING' } },
+                sudhaarGuide: { type: 'STRING' }
+              },
+              required: ['verdict', 'score', 'pronunciation', 'tone', 'missedWords', 'sudhaarGuide']
+            }
+          }
+        };
+
+        const data = await callGeminiApi(payload);
+        slide.aiCheck = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+        await saveToDB();
+        renderGatekeeperCard(slide);
+        showToast(`AI Coach Verdict: ${slide.aiCheck.verdict} (${slide.aiCheck.score}/100)`, slide.aiCheck.verdict === 'PASS' ? 'success' : 'warning');
+      } catch (err) {
+        showToast('AI Pronunciation Coach connect nahi hua (Offline ho toh ⚙️ Settings mein API Key daalo).', 'warning');
+      } finally {
+        btn.disabled = false; btn.innerHTML = orig;
+      }
+    }
+
+    // =========================================================================
+    // 8. INTERACTIVE CANVAS ZONE EDITOR
+    // =========================================================================
+    function toggleEditZonesMode(forceState) {
+      if (playState.mode !== 'IDLE') stopAll();
+      editZonesMode = typeof forceState === 'boolean' ? forceState : !editZonesMode;
+      document.getElementById('zoneEditorToolbar').classList.toggle('hidden', !editZonesMode);
+      const btn = document.getElementById('btnEditZones');
+      document.getElementById('btnEditZonesText').textContent = editZonesMode ? 'Done Editing' : 'Edit Zones';
+      btn.className = editZonesMode
+        ? 'px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5'
+        : 'px-3 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-bold text-slate-200 transition flex items-center gap-1.5';
+      if (!editZonesMode) selectedZoneId = null;
+    }
+
+    async function addZone(type) {
+      const slide = slides[activeIdx]; if (!slide) return;
+      const count = slide.zones.filter(z => z.type === type).length;
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      const label = type === 'option' ? `Option ${letters[count] || count + 1}` : ZONE_META[type].label;
+      const z = {
+        id: 'z_' + Date.now(), type, label,
+        x: 0.25 + (count % 3) * 0.05, y: 0.25 + (count % 3) * 0.05,
+        w: type === 'question' ? 0.80 : type === 'image' ? 0.38 : 0.32,
+        h: type === 'image' ? 0.55 : 0.13,
+        order: slide.zones.length + 1
+      };
+      slide.zones.push(z); selectedZoneId = z.id;
+      await recalcActiveTiming();
+    }
+
+    async function deleteSelectedZone() {
+      const slide = slides[activeIdx];
+      if (!slide || !selectedZoneId) { showToast('Pehle canvas par kisi zone ko select karo.', 'warning'); return; }
+      slide.zones = slide.zones.filter(z => z.id !== selectedZoneId);
+      selectedZoneId = null;
+      await recalcActiveTiming();
+    }
+
+    async function copyZonesToNextSlide() {
+      if (activeIdx >= slides.length - 1) { showToast('Iske aage koi slide nahi hai.', 'warning'); return; }
+      slides[activeIdx + 1].zones = slides[activeIdx].zones.map((z, i) => ({ ...z, id: 'cp_' + Date.now() + '_' + i }));
+      await saveToDB(); renderUI();
+      showToast(`Zones Slide ${activeIdx + 2} mein copy ho gaye! 📋`, 'success');
+    }
+
+    async function clearCurrentSlideZones() {
+      const slide = slides[activeIdx]; if (!slide) return;
+      slide.zones = []; selectedZoneId = null;
+      await recalcActiveTiming();
+      showToast('Pure Full-Slide Cinematic mode active!', 'info');
+    }
+
+    async function applyQuickPreset(key) {
+      const slide = slides[activeIdx]; if (!slide || !QUICK_PRESETS[key]) return;
+      slide.zones = QUICK_PRESETS[key].map((z, i) => ({ ...z, id: 'pr_' + Date.now() + '_' + i }));
+      selectedZoneId = null;
+      await recalcActiveTiming();
+      showToast('Preset apply ho gaya!', 'success');
+    }
+
+    function getCanvasNormCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { nx: clamp((e.clientX - rect.left) / rect.width, 0, 1), ny: clamp((e.clientY - rect.top) / rect.height, 0, 1) };
+    }
+
+    function hitTestHandle(z, nx, ny) {
+      const tolX = 0.018, tolY = 0.028;
+      const handles = [
+        { k: 'nw', x: z.x, y: z.y }, { k: 'n', x: z.x + z.w / 2, y: z.y }, { k: 'ne', x: z.x + z.w, y: z.y },
+        { k: 'e', x: z.x + z.w, y: z.y + z.h / 2 }, { k: 'se', x: z.x + z.w, y: z.y + z.h },
+        { k: 's', x: z.x + z.w / 2, y: z.y + z.h }, { k: 'sw', x: z.x, y: z.y + z.h }, { k: 'w', x: z.x, y: z.y + z.h / 2 }
+      ];
+      return handles.find(h => Math.abs(nx - h.x) <= tolX && Math.abs(ny - h.y) <= tolY)?.k || null;
+    }
+
+    function setupCanvasPointerEvents() {
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!editZonesMode || playState.mode !== 'IDLE') return;
+        const slide = slides[activeIdx]; if (!slide) return;
+        const { nx, ny } = getCanvasNormCoords(e);
+        if (selectedZoneId) {
+          const sel = slide.zones.find(z => z.id === selectedZoneId);
+          if (sel) {
+            const handle = hitTestHandle(sel, nx, ny);
+            if (handle) { dragState = { zone: sel, action: handle, startX: nx, startY: ny, orig: { ...sel } }; canvas.setPointerCapture(e.pointerId); return; }
+          }
+        }
+        for (let i = slide.zones.length - 1; i >= 0; i--) {
+          const z = slide.zones[i];
+          if (nx >= z.x && nx <= z.x + z.w && ny >= z.y && ny <= z.y + z.h) {
+            selectedZoneId = z.id;
+            dragState = { zone: z, action: 'move', startX: nx, startY: ny, orig: { ...z } };
+            canvas.setPointerCapture(e.pointerId); return;
+          }
+        }
+        selectedZoneId = null;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        const { nx, ny } = getCanvasNormCoords(e);
+        const dx = nx - dragState.startX, dy = ny - dragState.startY;
+        const o = dragState.orig, z = dragState.zone;
+        if (dragState.action === 'move') {
+          z.x = clamp(o.x + dx, 0, 1 - o.w); z.y = clamp(o.y + dy, 0, 1 - o.h);
+        } else {
+          let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+          if (dragState.action.includes('w')) x1 = clamp(o.x + dx, 0, x2 - 0.04);
+          if (dragState.action.includes('e')) x2 = clamp(o.x + o.w + dx, x1 + 0.04, 1);
+          if (dragState.action.includes('n')) y1 = clamp(o.y + dy, 0, y2 - 0.04);
+          if (dragState.action.includes('s')) y2 = clamp(o.y + o.h + dy, y1 + 0.04, 1);
+          z.x = x1; z.y = y1; z.w = x2 - x1; z.h = y2 - y1;
+        }
+      });
+
+      canvas.addEventListener('pointerup', async () => { if (dragState) { dragState = null; await saveToDB(); } });
+    }
+
+    // =========================================================================
+    // 9. WEB AUDIO ENGINE (PITCH-SAFE HTMLAUDIO + KEEP-ALIVE OSCILLATOR)
+    // =========================================================================
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterAudioDest = audioCtx.createMediaStreamDestination();
+
+        // Silent keep-alive oscillator so Chrome/Android NEVER drops MediaRecorder audio track!
+        keepAliveOsc = audioCtx.createOscillator();
+        const kaGain = audioCtx.createGain();
+        kaGain.gain.value = 0.00005;
+        keepAliveOsc.connect(kaGain);
+        kaGain.connect(masterAudioDest);
+        keepAliveOsc.start();
+
+        sfxGain = audioCtx.createGain();
+        sfxGain.gain.value = settings.sfxVol;
+        sfxGain.connect(audioCtx.destination);
+        sfxGain.connect(masterAudioDest);
+
+        bgmGain = audioCtx.createGain();
+        bgmGain.gain.value = settings.bgmVol;
+        bgmGain.connect(audioCtx.destination);
+        bgmGain.connect(masterAudioDest);
+
+        // Persistent Pitch-Safe Voice AudioElement routed through 85Hz HPF -> Compressor -> Gain
+        voiceAudioEl = new Audio();
+        voiceAudioEl.crossOrigin = 'anonymous';
+        voiceAudioEl.preservesPitch = true;
+        voiceAudioEl.mozPreservesPitch = true;
+        voiceAudioEl.webkitPreservesPitch = true;
+
+        const elSrc = audioCtx.createMediaElementSource(voiceAudioEl);
+        voiceHpfNode = audioCtx.createBiquadFilter();
+        voiceHpfNode.type = 'highpass';
+        voiceHpfNode.frequency.value = 85;
+
+        voiceCompNode = audioCtx.createDynamicsCompressor();
+        voiceCompNode.threshold.value = -22;
+        voiceCompNode.knee.value = 12;
+        voiceCompNode.ratio.value = 4;
+        voiceCompNode.attack.value = 0.005;
+        voiceCompNode.release.value = 0.15;
+
+        voiceGainNode = audioCtx.createGain();
+        voiceGainNode.gain.value = 1.35;
+
+        elSrc.connect(voiceHpfNode);
+        voiceHpfNode.connect(voiceCompNode);
+        voiceCompNode.connect(voiceGainNode);
+        voiceGainNode.connect(audioCtx.destination);
+        voiceGainNode.connect(masterAudioDest);
+
+        voiceAudioEl.onended = () => setBgmDuck(false);
+        voiceAudioEl.onpause = () => setBgmDuck(false);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function setBgmDuck(ducked) {
+      if (!bgmGain || !audioCtx) return;
+      const target = ducked ? settings.bgmVol * 0.45 : settings.bgmVol;
+      bgmGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.12);
+    }
+
+    function playSlideVoicePitchSafe(slide) {
+      stopSlideVoice();
+      if (!slide || !slide.voiceBlob) return;
+      ensureAudio();
+      voiceHpfNode.frequency.value = settings.voicePolish ? 85 : 10;
+      voiceGainNode.gain.value = settings.voicePolish ? 1.38 : 1.0;
+
+      if (voiceElUrl) URL.revokeObjectURL(voiceElUrl);
+      voiceElUrl = URL.createObjectURL(slide.voiceBlob);
+      voiceAudioEl.src = voiceElUrl;
+      voiceAudioEl.preservesPitch = true;
+      voiceAudioEl.mozPreservesPitch = true;
+      voiceAudioEl.webkitPreservesPitch = true;
+      voiceAudioEl.playbackRate = slide.voiceSpeed || 1.06;
+      setBgmDuck(true);
+      voiceAudioEl.play().catch(() => setBgmDuck(false));
+    }
+
+    function stopSlideVoice() {
+      if (voiceAudioEl) { voiceAudioEl.pause(); voiceAudioEl.currentTime = 0; }
+      setBgmDuck(false);
+    }
+
+    function updateAudioVolumes() {
+      settings.sfxVol = parseFloat(document.getElementById('sfxVolSlider').value);
+      settings.bgmVol = parseFloat(document.getElementById('bgmVolSlider').value);
+      document.getElementById('sfxVolPct').textContent = Math.round(settings.sfxVol * 100) + '%';
+      document.getElementById('bgmVolPct').textContent = Math.round(settings.bgmVol * 100) + '%';
+      if (sfxGain) sfxGain.gain.value = settings.sfxVol;
+      if (bgmGain) bgmGain.gain.value = settings.bgmVol;
+      saveToDB();
+    }
+
+    function playWhoosh() {
+      if (!settings.sfxWhoosh || playState.mode === 'REC_VOICE') return;
+      const ac = ensureAudio(), now = ac.currentTime;
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(540, now + 0.14);
+      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.2, now + 0.04); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.17);
+    }
+
+    function playOptionPop() {
+      if (!settings.sfxPop || playState.mode === 'REC_VOICE') return;
+      const ac = ensureAudio(), now = ac.currentTime;
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+      g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.08);
+    }
+
+    function playTick(urgent = false) {
+      if (!settings.sfxTick || playState.mode === 'REC_VOICE') return;
+      const ac = ensureAudio(), now = ac.currentTime;
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(urgent ? 1140 : 860, now); osc.frequency.exponentialRampToValueAtTime(300, now + 0.045);
+      g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.06);
+    }
+
+    function playDing() {
+      if (!settings.sfxDing || playState.mode === 'REC_VOICE') return;
+      const ac = ensureAudio(), now = ac.currentTime;
+      [1046.5, 1318.5, 1568.0].forEach((freq, i) => {
+        const osc = ac.createOscillator(), g = ac.createGain();
+        osc.type = 'sine';
+        const t = now + i * 0.055;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+        osc.connect(g); g.connect(sfxGain); osc.start(t); osc.stop(t + 0.58);
+      });
+    }
+
+    async function handleBgmUpload(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const ac = ensureAudio();
+        bgmBuffer = await ac.decodeAudioData(await f.arrayBuffer());
+        document.getElementById('bgmStatusText').textContent = `🎵 ${f.name}`;
+        document.getElementById('btnClearBgm').classList.remove('hidden');
+        showToast('BGM load ho gaya! Voice bolte waqt auto-duck hoga. 🎵', 'success');
+      } catch (err) { showToast('BGM decode error. MP3/WAV upload karo.', 'error'); }
+      e.target.value = '';
+    }
+
+    function clearBgm() {
+      stopBgm(); bgmBuffer = null;
+      document.getElementById('bgmStatusText').textContent = '🎵 No BGM (Optional)';
+      document.getElementById('btnClearBgm').classList.add('hidden');
+    }
+
+    function startBgm() {
+      stopBgm(); if (!bgmBuffer) return;
+      const ac = ensureAudio();
+      bgmSource = ac.createBufferSource();
+      bgmSource.buffer = bgmBuffer; bgmSource.loop = true;
+      bgmSource.connect(bgmGain); bgmSource.start(0);
+    }
+    function stopBgm() { if (bgmSource) { try { bgmSource.stop(); } catch (e) {} bgmSource = null; } }
+
+    // =========================================================================
+    // 10. UNLIMITED VOICE RECORDING (UP TO 90s) + 4 INSTANT ACOUSTIC CHECKS
+    // =========================================================================
+    function handleVoiceRecordClick() {
+      if (playState.mode === 'REC_VOICE') { stopVoiceRecording(); return; }
+      const cur = slides[activeIdx]; if (!cur) return;
+      stopAll(); toggleEditZonesMode(false);
+
+      if (document.getElementById('countdownToggle').checked) {
+        const ov = document.getElementById('countdownOverlay');
+        const num = document.getElementById('countdownNumber');
+        ov.classList.remove('hidden');
+        let c = 3; num.textContent = c;
+        clearInterval(countdownTimerId);
+        countdownTimerId = setInterval(() => {
+          c--;
+          if (c > 0) num.textContent = c;
+          else { clearInterval(countdownTimerId); ov.classList.add('hidden'); beginVoiceCapture(); }
+        }, 620);
+      } else {
+        beginVoiceCapture();
+      }
+    }
+
+    async function beginVoiceCapture() {
+      const cur = slides[activeIdx]; if (!cur) return;
+      try {
+        const ac = ensureAudio();
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
+        const src = ac.createMediaStreamSource(micStream);
+        micAnalyser = ac.createAnalyser(); micAnalyser.fftSize = 256;
+        src.connect(micAnalyser);
+
+        voiceChunks = [];
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+        voiceRecorder = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream);
+        voiceRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) voiceChunks.push(e.data); };
+        voiceRecorder.onstop = async () => {
+          const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
+          try {
+            const dec = await ac.decodeAudioData((await blob.arrayBuffer()).slice(0));
+            cur.voiceBlob = blob;
+            cur.voiceDuration = dec.duration;
+            cur.acousticChecks = run4InstantChecks(dec);
+            cur.aiCheck = null;
+            if (settings.autoSyncTiming) cur.duration = getSlideTiming(cur).autoDur;
+            await saveToDB();
+            renderUI();
+            showToast(`Voice saved (${dec.duration.toFixed(1)}s) — Slide timing auto-synced! 🎙️`, 'success');
+          } catch (e) { showToast('Voice decode error, firse try karo.', 'error'); }
+        };
+
+        voiceRecorder.start(100);
+        recStartTime = performance.now();
+        playState.mode = 'REC_VOICE';
+        playState.slideIdx = activeIdx;
+        playState.elapsed = 0;
+
+        document.getElementById('btnRecordVoice').classList.add('rec-pulse');
+        document.getElementById('btnRecordVoiceText').textContent = '⏹️ Stop Recording (Save Take)';
+        document.getElementById('canvasRecPill').classList.remove('hidden');
+        document.getElementById('micMeterWrap').classList.remove('hidden');
+      } catch (err) {
+        showToast('Mic permission nahi mila! Chrome mein Microphone Allow karo.', 'error');
+      }
+    }
+
+    function stopVoiceRecording() {
+      if (voiceRecorder && voiceRecorder.state !== 'inactive') voiceRecorder.stop();
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; }
+      playState.mode = 'IDLE';
+      document.getElementById('btnRecordVoice').classList.remove('rec-pulse');
+      document.getElementById('btnRecordVoiceText').textContent = 'Record Voice (Unlimited — No 10s Limit)';
+      document.getElementById('canvasRecPill').classList.add('hidden');
+      document.getElementById('micMeterWrap').classList.add('hidden');
+    }
+
+    function run4InstantChecks(buffer) {
+      const data = buffer.getChannelData(0);
+      const sr = buffer.sampleRate;
+      const fLen = Math.floor(sr * 0.05);
+      const rmsList = [];
+      let peak = 0, sumSq = 0;
+
+      for (let i = 0; i < data.length; i += fLen) {
+        let fSq = 0;
+        const end = Math.min(i + fLen, data.length);
+        for (let j = i; j < end; j++) {
+          const v = Math.abs(data[j]);
+          if (v > peak) peak = v;
+          fSq += data[j] * data[j]; sumSq += data[j] * data[j];
+        }
+        rmsList.push(Math.sqrt(fSq / (end - i)));
+      }
+
+      const rms = Math.sqrt(sumSq / data.length);
+      const rmsDb = 20 * Math.log10(Math.max(rms, 1e-6));
+      const peakDb = 20 * Math.log10(Math.max(peak, 1e-6));
+
+      const volPass = rmsDb >= -25 && peakDb <= -0.6;
+      const volVal = peakDb > -0.6 ? 'Clipping!' : rmsDb < -25 ? `Low (${rmsDb.toFixed(0)}dB)` : `Ideal (${rmsDb.toFixed(0)}dB)`;
+
+      const thresh = Math.max(0.015, rms * 0.35);
+      const voiced = rmsList.filter(v => v >= thresh);
+      const meanV = voiced.reduce((a, b) => a + b, 0) / Math.max(1, voiced.length);
+      const varV = voiced.reduce((a, b) => a + Math.pow(b - meanV, 2), 0) / Math.max(1, voiced.length);
+      const cv = Math.sqrt(varV) / Math.max(meanV, 1e-5);
+      const engPass = cv >= 0.28 && rmsDb >= -26;
+
+      const sorted = [...rmsList].sort((a, b) => a - b);
+      const floorDb = 20 * Math.log10(Math.max(sorted[Math.floor(sorted.length * 0.15)] || 1e-6, 1e-6));
+      const noisePass = floorDb <= -35;
+
+      const flowPass = buffer.duration >= 1.5;
+
+      return [
+        { icon: '🔊', name: 'Volume', pass: volPass, val: volVal },
+        { icon: '⚡', name: 'Energy', pass: engPass, val: engPass ? 'Lively Punch' : 'Thoda Flat' },
+        { icon: '🔇', name: 'Noise',  pass: noisePass, val: `${floorDb.toFixed(0)} dB` },
+        { icon: '⏱️', name: 'Flow',   pass: flowPass, val: `${buffer.duration.toFixed(1)}s Natural` }
+      ];
+    }
+
+    function previewSlideVoiceOnly() { const c = slides[activeIdx]; if (c?.voiceBlob) playSlideVoicePitchSafe(c); }
+    async function deleteSlideVoice() {
+      const c = slides[activeIdx]; if (!c) return;
+      c.voiceBlob = null; c.voiceDuration = 0; c.acousticChecks = null; c.aiCheck = null;
+      await recalcActiveTiming();
+      showToast('Voice delete ho gaya.', 'info');
+    }
+
+    // =========================================================================
+    // 11. LOCK, RESUME & UI RENDERING
+    // =========================================================================
+    async function lockAndNextSlide() {
+      const cur = slides[activeIdx]; if (!cur) return;
+      cur.locked = !cur.locked;
+      await saveToDB();
+      if (cur.locked) {
+        showToast(`Slide ${activeIdx + 1} Locked (Pakka)! 🔒`, 'success');
+        const nextIdx = slides.findIndex((s, i) => i > activeIdx && !s.locked);
+        if (nextIdx !== -1) { activeIdx = nextIdx; selectedZoneId = null; playState.elapsed = 0; }
+      } else {
+        showToast(`Slide ${activeIdx + 1} Unlocked.`, 'info');
+      }
+      renderUI();
+    }
+
+    function resumeNextUnlocked() {
+      const nextIdx = slides.findIndex(s => !s.locked);
+      if (nextIdx === -1) { showToast('🎉 Saari slides Locked hain! Ab Export karo.', 'success'); return; }
+      selectSlide(nextIdx);
+      showToast(`Resumed at Slide ${nextIdx + 1} (${slides[nextIdx].name}) ⏭️`, 'info');
+    }
+
+    function syncGlobalUI() {
+      document.getElementById('themeSelect').value = settings.accentTheme;
+      document.getElementById('chkAutoVary').checked = settings.autoVary;
+      document.getElementById('autoSyncToggle').checked = settings.autoSyncTiming;
+      document.getElementById('slFeather').value = settings.edgeFeather;
+      document.getElementById('lblFeather').textContent = settings.edgeFeather + 'px';
+      document.getElementById('slGlow').value = Math.round(settings.glowIntensity * 100);
+      document.getElementById('lblGlow').textContent = Math.round(settings.glowIntensity * 100) + '%';
+      document.getElementById('colQ').value = settings.qColor || '#facc15';
+      document.getElementById('colOpt').value = settings.optColor || '#38bdf8';
+      document.getElementById('colAns').value = settings.ansColor || '#10b981';
+      document.getElementById('colExp').value = settings.expColor || '#f97316';
+      document.getElementById('chkHighContrast').checked = settings.highContrastRim !== false;
+      document.getElementById('chkBottomTimer').checked = settings.showBottomTimer;
+      document.getElementById('voicePolishToggle').checked = settings.voicePolish;
+      document.getElementById('sfxWhoosh').checked = settings.sfxWhoosh;
+      document.getElementById('sfxPop').checked = settings.sfxPop;
+      document.getElementById('sfxTick').checked = settings.sfxTick;
+      document.getElementById('sfxDing').checked = settings.sfxDing;
+      document.getElementById('sfxVolSlider').value = settings.sfxVol;
+      document.getElementById('sfxVolPct').textContent = Math.round(settings.sfxVol * 100) + '%';
+      document.getElementById('bgmVolSlider').value = settings.bgmVol;
+      document.getElementById('bgmVolPct').textContent = Math.round(settings.bgmVol * 100) + '%';
+    }
+
+    function renderUI() {
+      document.getElementById('slideCountBadge').textContent = slides.length;
+      const lockedCount = slides.filter(s => s.locked).length;
+      document.getElementById('headerLockedCount').textContent = `Locked: ${lockedCount} / ${slides.length}`;
+      document.getElementById('rangeEndInput').max = Math.max(1, slides.length);
+      document.getElementById('rangeStartInput').max = Math.max(1, slides.length);
+      if (parseInt(document.getElementById('rangeEndInput').value, 10) > slides.length || document.getElementById('rangeEndInput').value === '2') {
+        document.getElementById('rangeEndInput').value = Math.max(1, slides.length);
+      }
+
+      if (activeIdx >= slides.length) activeIdx = Math.max(0, slides.length - 1);
+
+      const fc = document.getElementById('filmstripContainer');
+      if (!slides.length) {
+        fc.innerHTML = `<div class="text-xs text-slate-500 text-center py-8">Koi slide nahi hai.</div>`;
+        return;
+      }
+
+      fc.innerHTML = slides.map((s, i) => {
+        const active = i === activeIdx;
+        const badge = s.type === 'Q'
+          ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px]">Q</span>`
+          : s.type === 'A'
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">A</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold text-[10px]">I</span>`;
+
+        return `
+          <div onclick="selectSlide(${i})" class="cursor-pointer rounded-xl p-2 border transition flex items-center gap-2 ${active ? 'bg-amber-500/15 border-amber-400/70' : s.locked ? 'bg-emerald-950/20 border-emerald-500/30' : 'bg-studio-950/70 border-studio-800 hover:border-studio-700'}">
+            <img src="${s.dataUrl}" class="w-16 h-9 object-cover rounded-lg border border-studio-700 shrink-0 bg-black" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1">
+                ${badge}
+                <span class="text-xs font-bold text-white truncate">${i + 1}. ${escapeHtml(s.name)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mt-0.5">
+                <span>${s.duration}s</span>
+                ${s.voiceBlob ? '<span>🎙️</span>' : ''}
+                ${s.locked ? '<span class="text-emerald-400 font-bold">🔒</span>' : ''}
+              </div>
+            </div>
+            <div class="flex flex-col gap-0.5 shrink-0" onclick="event.stopPropagation()">
+              <button onclick="moveSlide(${i},-1)" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] text-slate-300">↑</button>
+              <button onclick="moveSlide(${i},1)" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] text-slate-300">↓</button>
+            </div>
+            <button onclick="event.stopPropagation(); deleteSlide(${i})" class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 text-xs shrink-0">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      const cur = slides[activeIdx]; if (!cur) return;
+      document.getElementById('activeSlideBadge').textContent = `Slide ${activeIdx + 1} / ${slides.length}`;
+      const lp = document.getElementById('activeLockPill');
+      lp.textContent = cur.locked ? '🔒 Locked' : '🔓 Draft';
+      lp.className = cur.locked
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-studio-800 text-slate-300';
+
+      document.getElementById('btnLockNextText').textContent = cur.locked ? 'Unlock Slide' : 'Lock & Next';
+      document.getElementById('speakerNotesInput').value = cur.notes || '';
+
+      const spd = cur.voiceSpeed || 1.06;
+      document.getElementById('slVoiceSpeed').value = spd;
+      document.getElementById('lblVoiceSpeed').textContent = spd.toFixed(2) + 'x';
+
+      document.getElementById('timelineScrubber').max = cur.duration;
+      if (playState.mode === 'IDLE') {
+        document.getElementById('scrubberTimeLabel').textContent = `${playState.elapsed.toFixed(1)}s / ${cur.duration.toFixed(1)}s`;
+      }
+
+      ['Q', 'A', 'I'].forEach(t => {
+        const b = document.getElementById('typeBtn' + t);
+        b.className = cur.type === t
+          ? 'py-1.5 rounded-lg text-xs font-extrabold border bg-amber-400 text-slate-950 border-amber-400'
+          : 'py-1.5 rounded-lg text-xs font-bold border bg-studio-950 text-slate-400 border-studio-800 hover:text-white';
+      });
+      document.getElementById('animStyleSelect').value = cur.style || 'combo';
+      document.getElementById('transitionSelect').value = cur.transition || 'fadezoom';
+      document.getElementById('slDuration').value = cur.duration;
+      document.getElementById('lblDuration').textContent = cur.duration.toFixed(1) + 's';
+      document.getElementById('selCountdown').value = cur.countdownSec ?? (cur.type === 'Q' ? 5 : 0);
+
+      const vStrip = document.getElementById('slideVoiceStrip');
+      if (cur.voiceBlob && playState.mode !== 'REC_VOICE') {
+        vStrip.classList.remove('hidden');
+        const eff = (cur.voiceDuration / spd).toFixed(1);
+        document.getElementById('voiceStripStatus').textContent = `🎙️ Saved (${cur.voiceDuration.toFixed(1)}s → ${eff}s @ ${spd.toFixed(2)}x)`;
+      } else {
+        vStrip.classList.add('hidden');
+      }
+
+      renderGatekeeperCard(cur);
+    }
+
+    function renderGatekeeperCard(slide) {
+      const card = document.getElementById('gatekeeperCard');
+      if (!slide.voiceBlob || !slide.acousticChecks) { card.classList.add('hidden'); return; }
+      card.classList.remove('hidden');
+
+      document.getElementById('acousticChecksGrid').innerHTML = slide.acousticChecks.map(c => `
+        <div class="rounded-xl p-2 border ${c.pass ? 'bg-studio-950 border-emerald-500/30' : 'bg-rose-950/20 border-rose-500/40'}">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-200">${c.icon} ${c.name}</span>
+            <span>${c.pass ? '✅' : '⚠️'}</span>
+          </div>
+          <div class="font-mono text-[10px] mt-0.5 ${c.pass ? 'text-emerald-400' : 'text-rose-300'}">${escapeHtml(c.val)}</div>
+        </div>
+      `).join('');
+
+      const aiBox = document.getElementById('aiCoachResultBox');
+      if (slide.aiCheck) {
+        const a = slide.aiCheck;
+        const pass = a.verdict === 'PASS';
+        aiBox.classList.remove('hidden');
+        aiBox.className = pass
+          ? 'rounded-xl p-3 border bg-emerald-950/30 border-emerald-500/40 space-y-1.5 text-xs'
+          : 'rounded-xl p-3 border bg-amber-950/30 border-amber-500/40 space-y-1.5 text-xs';
+        aiBox.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold ${pass ? 'text-emerald-300' : 'text-amber-300'}">${pass ? '✅ PASS — LOCK KARO' : '🔄 RETAKE SUGGESTED'}</span>
+            <span class="font-mono font-bold text-amber-400">AI Score: ${a.score}/100</span>
+          </div>
+          <div class="text-slate-200"><strong>🗣️ Pronunciation:</strong> ${escapeHtml(a.pronunciation)}</div>
+          <div class="text-slate-200"><strong>⚡ Tone:</strong> ${escapeHtml(a.tone)}</div>
+          ${a.missedWords && a.missedWords.length ? `<div class="text-rose-300"><strong>⚠️ Missed/Unclear:</strong> ${a.missedWords.map(escapeHtml).join(', ')}</div>` : ''}
+          <div class="text-amber-200"><strong>💡 Sudhaar Guide:</strong> ${escapeHtml(a.sudhaarGuide)}</div>
+        `;
+      } else {
+        aiBox.classList.add('hidden');
+      }
+    }
+
+    function selectSlide(i) {
+      if (playState.mode !== 'IDLE') stopAll();
+      activeIdx = i; selectedZoneId = null; playState.slideIdx = i; playState.elapsed = 0;
+      document.getElementById('timelineScrubber').value = 0;
+      renderUI();
+    }
+
+    async function moveSlide(i, dir) {
+      const t = i + dir; if (t < 0 || t >= slides.length) return;
+      [slides[i], slides[t]] = [slides[t], slides[i]];
+      if (activeIdx === i) activeIdx = t;
+      await saveToDB(); renderUI();
+    }
+
+    async function deleteSlide(i) {
+      if (slides.length <= 1) { showToast('Kam se kam 1 slide zaroori hai.', 'warning'); return; }
+      slides.splice(i, 1); activeIdx = Math.max(0, Math.min(activeIdx, slides.length - 1));
+      await saveToDB(); renderUI();
+    }
+
+    async function updateActiveNotes(val) { const c = slides[activeIdx]; if (c) { c.notes = val; await saveToDB(); } }
+    async function setActiveVoiceSpeed(v) { const c = slides[activeIdx]; if (!c) return; c.voiceSpeed = v; await recalcActiveTiming(); }
+    async function setActiveSlideType(t) { const c = slides[activeIdx]; if (!c) return; c.type = t; c.countdownSec = t === 'Q' ? 5 : 0; await recalcActiveTiming(); }
+    async function setActiveSlideStyle(st) { const c = slides[activeIdx]; if (c) { c.style = st; await saveToDB(); } }
+    async function setActiveSlideTransition(tr) { const c = slides[activeIdx]; if (c) { c.transition = tr; await saveToDB(); } }
+    async function setActiveSlideDuration(d) { const c = slides[activeIdx]; if (!c) return; c.duration = d; document.getElementById('lblDuration').textContent = d.toFixed(1) + 's'; document.getElementById('timelineScrubber').max = d; await saveToDB(); }
+    async function setActiveSlideCountdown(sec) { const c = slides[activeIdx]; if (!c) return; c.countdownSec = sec; await recalcActiveTiming(); }
+    async function updateGlobalSetting(k, v) { settings[k] = v; await saveToDB(); }
+
+    // =========================================================================
+    // 12. PLAYBACK, PARTIAL/RANGE HD VIDEO EXPORT & SYNCED .WAV EXPORT
+    // =========================================================================
+    function toggleCustomRangeInputs() {
+      const val = document.getElementById('exportRangeSelect').value;
+      document.getElementById('customRangeBox').classList.toggle('hidden', val !== 'custom');
+    }
+
+    function getSelectedExportIndices() {
+      const mode = document.getElementById('exportRangeSelect').value;
+      if (mode === 'current') return [activeIdx];
+      if (mode === 'locked') return slides.map((s, i) => s.locked ? i : -1).filter(i => i !== -1);
+      if (mode === 'custom') {
+        const s = clamp((parseInt(document.getElementById('rangeStartInput').value, 10) || 1) - 1, 0, slides.length - 1);
+        const e = clamp((parseInt(document.getElementById('rangeEndInput').value, 10) || slides.length) - 1, s, slides.length - 1);
+        const arr = []; for (let i = s; i <= e; i++) arr.push(i); return arr;
+      }
+      return slides.map((_, i) => i);
+    }
+
+    function stopAll() {
+      clearInterval(countdownTimerId);
+      document.getElementById('countdownOverlay')?.classList.add('hidden');
+      if (playState.mode === 'REC_VOICE') stopVoiceRecording();
+      if (playState.mode === 'EXPORT') cancelExport();
+      stopBgm(); stopSlideVoice();
+      playState.mode = 'IDLE';
+      document.getElementById('btnPlaySlideText').textContent = 'Play Preview';
+      document.getElementById('stageStatusLabel').textContent = 'Zero-Line Ready';
+      document.getElementById('stageDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+    }
+
+    function scrubTimeline(v) {
+      if (playState.mode !== 'IDLE') stopAll();
+      playState.elapsed = v;
+      const c = slides[activeIdx];
+      if (c) document.getElementById('scrubberTimeLabel').textContent = `${v.toFixed(1)}s / ${c.duration.toFixed(1)}s`;
+    }
+
+    function togglePlayCurrentSlide() {
+      if (playState.mode === 'PLAY_SLIDE') { stopAll(); return; }
+      if (!slides.length) return;
+      stopAll(); toggleEditZonesMode(false); ensureAudio();
+      startSlidePlay([activeIdx], 0, 'PLAY_SLIDE');
+      document.getElementById('btnPlaySlideText').textContent = '⏹️ Stop';
+      document.getElementById('stageStatusLabel').textContent = `Playing Slide ${activeIdx + 1}...`;
+      document.getElementById('stageDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+    }
+
+    function startSlidePlay(queue, qPos, mode) {
+      playState.mode = mode;
+      playState.queue = queue;
+      playState.queuePos = qPos;
+      playState.slideIdx = queue[qPos];
+      playState.elapsed = 0;
+      playState.lastPopIdx = -1;
+      playState.lastTickSec = -1;
+      playState.particles = [];
+
+      const s = slides[playState.slideIdx];
+      if (s) {
+        if (s.type === 'A') { playWhoosh(); setTimeout(playDing, 200); spawnAnswerSparkles(s); }
+        else playWhoosh();
+        playSlideVoicePitchSafe(s);
+      }
+    }
+
+    function getBestMimeType() {
+      const list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      return list.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    }
+
+    function startExportVideo() {
+      const indices = getSelectedExportIndices();
+      if (!indices.length) { showToast('Selected range mein koi slide nahi hai (Locked slides check karo)!', 'warning'); return; }
+      stopAll(); toggleEditZonesMode(false); ensureAudio();
+
+      const vStream = canvas.captureStream(30);
+      const combined = new MediaStream([...vStream.getVideoTracks(), ...masterAudioDest.stream.getAudioTracks()]);
+      const mime = getBestMimeType();
+      exportChunks = []; exportCancelled = false;
+      exportRecorder = mime
+        ? new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 4800000 })
+        : new MediaRecorder(combined);
+
+      exportRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) exportChunks.push(e.data); };
+      exportRecorder.onstop = () => {
+        stopBgm(); stopSlideVoice();
+        document.getElementById('exportModal').classList.add('hidden');
+        document.getElementById('canvasRecPill').classList.add('hidden');
+        if (exportCancelled || !exportChunks.length) return;
+
+        const outMime = exportRecorder.mimeType || 'video/webm';
+        const ext = outMime.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(exportChunks, { type: outMime });
+        if (exportedUrl) URL.revokeObjectURL(exportedUrl);
+        exportedUrl = URL.createObjectURL(blob);
+
+        const fname = `SlideAnim_v3_${indices.length}Slides_${new Date().toISOString().slice(0, 10)}.${ext}`;
+        const dlBtn = document.getElementById('downloadVideoBtn');
+        dlBtn.href = exportedUrl; dlBtn.download = fname;
+        document.getElementById('exportedVideoPlayer').src = exportedUrl;
+        document.getElementById('exportResultMeta').textContent = `1280×720 HD • ${(blob.size / (1024 * 1024)).toFixed(2)} MB • .${ext.toUpperCase()} (Audio-Guaranteed)`;
+        document.getElementById('exportResultCard').classList.remove('hidden');
+        dlBtn.click();
+        showToast(`HD Video "${fname}" download ho gaya! 🎉`, 'success');
+      };
+
+      playState.exportStartTime = performance.now();
+      activeIdx = indices[0]; renderUI();
+      startBgm();
+      exportRecorder.start(200);
+      startSlidePlay(indices, 0, 'EXPORT');
+
+      document.getElementById('exportModal').classList.remove('hidden');
+      document.getElementById('canvasRecPill').classList.remove('hidden');
+    }
+
+    function cancelExport() {
+      exportCancelled = true;
+      if (exportRecorder && exportRecorder.state !== 'inactive') exportRecorder.stop();
+      playState.mode = 'IDLE';
+      document.getElementById('exportModal').classList.add('hidden');
+      document.getElementById('canvasRecPill').classList.add('hidden');
+      showToast('Export cancel ho gaya.', 'warning');
+    }
+
+    // Guaranteed OfflineAudioContext Synced Master .WAV Export
+    async function exportSyncedMasterWav() {
+      const indices = getSelectedExportIndices();
+      if (!indices.length) { showToast('Selected range mein koi slide nahi hai!', 'warning'); return; }
+      showToast(`Rendering ${indices.length} slides synced Master .WAV...`, 'info');
+      try {
+        const sr = 44100;
+        const liveAc = ensureAudio();
+        const totalDur = indices.reduce((acc, idx) => acc + slides[idx].duration, 0);
+        const off = new OfflineAudioContext(1, Math.ceil(totalDur * sr), sr);
+
+        if (bgmBuffer && settings.bgmVol > 0.005) {
+          const bSrc = off.createBufferSource();
+          bSrc.buffer = bgmBuffer; bSrc.loop = true;
+          const bG = off.createGain(); bG.gain.value = settings.bgmVol;
+          bSrc.connect(bG); bG.connect(off.destination);
+          bSrc.start(0); bSrc.stop(totalDur);
+        }
+
+        let cursor = 0;
+        for (const idx of indices) {
+          const s = slides[idx];
+          const tm = getSlideTiming(s);
+
+          // Whoosh
+          if (settings.sfxWhoosh) offWhoosh(off, cursor, settings.sfxVol);
+          // Ding on Answer
+          if (s.type === 'A' && settings.sfxDing) offDing(off, cursor + 0.2, settings.sfxVol);
+
+          // Voice
+          if (s.voiceBlob) {
+            const dec = await liveAc.decodeAudioData((await s.voiceBlob.arrayBuffer()).slice(0));
+            const vSrc = off.createBufferSource();
+            vSrc.buffer = dec; vSrc.playbackRate.value = s.voiceSpeed || 1.06;
+            const hpf = off.createBiquadFilter(); hpf.type = 'highpass'; hpf.frequency.value = settings.voicePolish ? 85 : 10;
+            const comp = off.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 4;
+            const vg = off.createGain(); vg.gain.value = settings.voicePolish ? 1.38 : 1.0;
+            vSrc.connect(hpf); hpf.connect(comp); comp.connect(vg); vg.connect(off.destination);
+            vSrc.start(cursor + 0.25);
+          }
+
+          // Option Pops & Ticks on Question
+          if (s.type === 'Q') {
+            if (settings.sfxPop) {
+              tm.opts.forEach((_, i) => offPop(off, cursor + tm.optStart + i * tm.optStep, settings.sfxVol));
+            }
+            if (settings.sfxTick && tm.cd > 0) {
+              for (let k = 0; k < tm.cd; k++) offTick(off, cursor + tm.timerStart + k, k >= tm.cd - 2, settings.sfxVol);
+            }
+          }
+          cursor += s.duration;
+        }
+
+        const rendered = await off.startRendering();
+        const wavBlob = encodeWav16Bit(rendered);
+        const url = URL.createObjectURL(wavBlob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `SlideAnim_v3_MasterAudio_${indices.length}Slides.wav`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 400);
+        showToast('Synced Master .WAV download ho gaya! 🎧', 'success');
+      } catch (err) {
+        showToast('WAV export error: ' + err.message, 'error');
+      }
+    }
+
+    function offWhoosh(ac, t, vol) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(540, t + 0.14);
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.2 * vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.17);
+    }
+    function offPop(ac, t, vol) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(440, t); o.frequency.exponentialRampToValueAtTime(780, t + 0.06);
+      g.gain.setValueAtTime(0.2 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.08);
+    }
+    function offTick(ac, t, urgent, vol) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(urgent ? 1140 : 860, t); o.frequency.exponentialRampToValueAtTime(300, t + 0.045);
+      g.gain.setValueAtTime(0.24 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.06);
+    }
+    function offDing(ac, t, vol) {
+      [1046.5, 1318.5, 1568.0].forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        const st = t + i * 0.055;
+        o.frequency.setValueAtTime(f, st);
+        g.gain.setValueAtTime(0.001, st); g.gain.linearRampToValueAtTime(0.22 * vol, st + 0.015); g.gain.exponentialRampToValueAtTime(0.001, st + 0.55);
+        o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.58);
+      });
+    }
+
+    // =========================================================================
+    // 13. ZERO-LINE FEATHERED CANVAS ENGINE (30 FPS)
+    // =========================================================================
+    function spawnAnswerSparkles(slide) {
+      const th = SUBJECT_THEMES[settings.accentTheme] || SUBJECT_THEMES.gold;
+      const ansZone = (slide.zones || []).find(z => z.type === 'answer') || { x: 0.5, y: 0.3, w: 0.3, h: 0.15 };
+      const cx = (ansZone.x + ansZone.w / 2) * 1280, cy = (ansZone.y + ansZone.h / 2) * 720;
+      playState.particles = [];
+      for (let i = 0; i < 36; i++) {
+        const ang = Math.random() * Math.PI * 2, spd = 70 + Math.random() * 190;
+        playState.particles.push({
+          x: cx + (Math.random() - 0.5) * ansZone.w * 700, y: cy + (Math.random() - 0.5) * 50,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 80,
+          size: 3.5 + Math.random() * 4.5, color: th.sparkles[i % th.sparkles.length], life: 1.0
+        });
+      }
+    }
+
+    function renderLoop(now) {
+      const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      const idx = playState.mode === 'IDLE' ? activeIdx : playState.slideIdx;
+      const slide = slides[idx];
+
+      if (slide && playState.mode !== 'IDLE') {
+        playState.elapsed += dt;
+        const dur = slide.duration;
+
+        if (playState.mode === 'REC_VOICE') {
+          const recEl = (now - recStartTime) / 1000;
+          if (micAnalyser) {
+            const data = new Uint8Array(micAnalyser.fftSize);
+            micAnalyser.getByteTimeDomainData(data);
+            let pk = 0;
+            for (let i = 0; i < data.length; i++) pk = Math.max(pk, Math.abs((data[i] - 128) / 128));
+            document.getElementById('micMeterBar').style.width = Math.min(100, Math.round(pk * 150)) + '%';
+          }
+          document.getElementById('canvasRecText').textContent = `REC ${recEl.toFixed(1)}s`;
+          if (recEl >= 90) stopVoiceRecording(); // 90-second safety cap
+        } else {
+          // Trigger Voice-Driven SFX on Question Slides
+          if (slide.type === 'Q') {
+            const tm = getSlideTiming(slide);
+            tm.opts.forEach((_, i) => {
+              if (playState.elapsed >= tm.optStart + i * tm.optStep && playState.lastPopIdx < i) {
+                playState.lastPopIdx = i; playOptionPop();
+              }
+            });
+            if (tm.cd > 0 && playState.elapsed >= tm.timerStart && playState.elapsed < tm.timerStart + tm.cd) {
+              const secLeft = Math.ceil(tm.cd - (playState.elapsed - tm.timerStart));
+              if (secLeft > 0 && secLeft <= tm.cd && secLeft !== playState.lastTickSec) {
+                playState.lastTickSec = secLeft; playTick(secLeft <= 2);
+              }
+            }
+          }
+
+          document.getElementById('timelineScrubber').value = Math.min(dur, playState.elapsed);
+          document.getElementById('scrubberTimeLabel').textContent = `${Math.min(dur, playState.elapsed).toFixed(1)}s / ${dur.toFixed(1)}s`;
+
+          if (playState.mode === 'EXPORT') {
+            const totalDur = playState.queue.reduce((a, qi) => a + slides[qi].duration, 0);
+            const prevDur = playState.queue.slice(0, playState.queuePos).reduce((a, qi) => a + slides[qi].duration, 0);
+            const pct = Math.min(100, Math.round(((prevDur + playState.elapsed) / Math.max(1, totalDur)) * 100));
+            const elSec = Math.floor((now - playState.exportStartTime) / 1000);
+            document.getElementById('exportSlideStatus').textContent = `Slide ${idx + 1} (${playState.queuePos + 1} / ${playState.queue.length})`;
+            document.getElementById('exportPctLabel').textContent = `${pct}%`;
+            document.getElementById('exportProgressBar').style.width = `${pct}%`;
+            document.getElementById('exportElapsedLabel').textContent = `${String(Math.floor(elSec / 60)).padStart(2, '0')}:${String(elSec % 60).padStart(2, '0')}`;
+            document.getElementById('canvasRecText').textContent = `EXPORT ${pct}%`;
+          }
+
+          if (playState.elapsed >= dur) {
+            if (playState.mode === 'PLAY_SLIDE') stopAll();
+            else if (playState.mode === 'EXPORT') {
+              if (playState.queuePos < playState.queue.length - 1) {
+                const nextPos = playState.queuePos + 1;
+                activeIdx = playState.queue[nextPos]; renderUI();
+                startSlidePlay(playState.queue, nextPos, 'EXPORT');
+              } else {
+                playState.mode = 'IDLE';
+                if (exportRecorder && exportRecorder.state !== 'inactive') exportRecorder.stop();
+              }
+            }
+          }
+        }
+      }
+
+      playState.particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; p.life -= dt * 0.75; });
+      playState.particles = playState.particles.filter(p => p.life > 0);
+
+      if (slide) drawZeroLineFrame(slide, playState.mode === 'REC_VOICE' ? 0 : playState.elapsed, slide.duration, idx);
+      requestAnimationFrame(renderLoop);
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+
+    function drawFeatheredCutout(img, z, scale, panY, featherPx, shadowAlpha = 0) {
+      const W = 1280, H = 720;
+      const x = z.x * W, y = z.y * H, w = z.w * W, h = z.h * H;
+      const f = Math.min(featherPx, w * 0.25, h * 0.25);
+
+      offArtCtx.clearRect(0, 0, W, H);
+      offArtCtx.save();
+      offArtCtx.beginPath(); offArtCtx.rect(x, y, w, h); offArtCtx.clip();
+      const cx = x + w / 2, cy = y + h / 2;
+      offArtCtx.translate(cx, cy + panY); offArtCtx.scale(scale, scale); offArtCtx.translate(-cx, -cy);
+      offArtCtx.drawImage(img, 0, 0, W, H);
+      offArtCtx.restore();
+
+      if (f > 0) {
+        offArtCtx.save();
+        offArtCtx.globalCompositeOperation = 'destination-in';
+        const hG = offArtCtx.createLinearGradient(x, 0, x + w, 0);
+        hG.addColorStop(0, 'rgba(0,0,0,0)'); hG.addColorStop(f / w, 'rgba(0,0,0,1)');
+        hG.addColorStop(1 - f / w, 'rgba(0,0,0,1)'); hG.addColorStop(1, 'rgba(0,0,0,0)');
+        offArtCtx.fillStyle = hG; offArtCtx.fillRect(x, y, w, h);
+
+        const vG = offArtCtx.createLinearGradient(0, y, 0, y + h);
+        vG.addColorStop(0, 'rgba(0,0,0,0)'); vG.addColorStop(f / h, 'rgba(0,0,0,1)');
+        vG.addColorStop(1 - f / h, 'rgba(0,0,0,1)'); vG.addColorStop(1, 'rgba(0,0,0,0)');
+        offArtCtx.fillStyle = vG; offArtCtx.fillRect(x, y, w, h);
+        offArtCtx.restore();
+      }
+
+      ctx.save();
+      if (shadowAlpha > 0) { ctx.shadowColor = `rgba(0,0,0,${shadowAlpha})`; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; }
+      ctx.drawImage(offArt, 0, 0);
+      ctx.restore();
+    }
+
+    function drawFeatheredSheen(z, progress, rgbStr, intensity) {
+      if (progress <= 0 || progress >= 1) return;
+      const W = 1280, H = 720;
+      const x = z.x * W, y = z.y * H, w = z.w * W, h = z.h * H;
+      const cx = x + w * progress, cy = y + h / 2, rad = Math.max(w * 0.45, h * 0.9);
+      const env = Math.sin(progress * Math.PI);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+      grad.addColorStop(0, `rgba(${rgbStr}, ${0.42 * intensity * env})`);
+      grad.addColorStop(0.55, `rgba(${rgbStr}, ${0.18 * intensity * env})`);
+      grad.addColorStop(1, `rgba(${rgbStr}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x - rad * 0.3, y - rad * 0.3, w + rad * 0.6, h + rad * 0.6);
+      ctx.restore();
+    }
+
+    function drawFeatheredAura(z, alpha, rgbStr) {
+      if (alpha <= 0.01) return;
+      const W = 1280, H = 720;
+      const x = z.x * W, y = z.y * H, w = z.w * W, h = z.h * H;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.scale(w / 2 + 24, h / 2 + 20);
+      const grad = ctx.createRadialGradient(0, 0, 0.2, 0, 0, 1.0);
+      grad.addColorStop(0, `rgba(${rgbStr}, ${alpha * 0.38})`);
+      grad.addColorStop(0.65, `rgba(${rgbStr}, ${alpha * 0.16})`);
+      grad.addColorStop(1, `rgba(${rgbStr}, 0)`);
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSpotlightOverlay(activeZone, dimStrength) {
+      if (!activeZone || dimStrength <= 0.01) return;
+      const W = 1280, H = 720;
+      const cx = (activeZone.x + activeZone.w / 2) * W, cy = (activeZone.y + activeZone.h / 2) * H;
+      const rx = (activeZone.w * W) * 0.62 + 24, ry = (activeZone.h * H) * 0.68 + 20;
+      offSpotCtx.clearRect(0, 0, W, H);
+      offSpotCtx.fillStyle = `rgba(4, 8, 20, ${dimStrength})`;
+      offSpotCtx.fillRect(0, 0, W, H);
+      offSpotCtx.save();
+      offSpotCtx.globalCompositeOperation = 'destination-out';
+      offSpotCtx.translate(cx, cy); offSpotCtx.scale(rx, ry);
+      const g = offSpotCtx.createRadialGradient(0, 0, 0.35, 0, 0, 1.0);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      offSpotCtx.fillStyle = g; offSpotCtx.beginPath(); offSpotCtx.arc(0, 0, 1, 0, Math.PI * 2); offSpotCtx.fill();
+      offSpotCtx.restore();
+      ctx.drawImage(offSpot, 0, 0);
+    }
+
+    // Vibrant Zero-Line Luminous Perimeter Rim + Traveling Light Comet (Visible on Light & Dark Slides!)
+    function drawLuminousRim(z, progress, rgbStr, intensity, highContrast, alphaScale = 1.0) {
+      if (alphaScale <= 0.01) return;
+      const W = 1280, H = 720;
+      const x = z.x * W, y = z.y * H, w = z.w * W, h = z.h * H;
+      const r = Math.min(20, w * 0.14, h * 0.25);
+      const a = Math.min(1, alphaScale * Math.min(1.25, intensity));
+
+      ctx.save();
+      // Subtle translucent tinted highlight wash (keeps text 100% crisp & readable)
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.fillStyle = `rgba(${rgbStr}, ${0.14 * a})`;
+      ctx.fill();
+
+      // High-Contrast dark shadow halo so bright highlights pop clearly even on Cream/White/Yellow slides
+      if (highContrast) {
+        ctx.save();
+        roundRectPath(ctx, x, y, w, h, r);
+        ctx.strokeStyle = `rgba(6, 9, 19, ${0.55 * a})`;
+        ctx.lineWidth = 7.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Outer radiant glow rim
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.shadowColor = `rgba(${rgbStr}, ${0.95 * a})`;
+      ctx.shadowBlur = 22;
+      ctx.strokeStyle = `rgba(${rgbStr}, ${0.92 * a})`;
+      ctx.lineWidth = 3.8;
+      ctx.stroke();
+      ctx.restore();
+
+      // Crisp bright inner core highlight
+      roundRectPath(ctx, x + 1, y + 1, Math.max(2, w - 2), Math.max(2, h - 2), Math.max(2, r - 1));
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 * a})`;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Traveling bright comet orb gliding smoothly along the top & bottom edge
+      if (progress > 0 && progress < 1) {
+        const cx = x + r + (w - r * 2) * progress;
+        const grad = ctx.createRadialGradient(cx, y, 1, cx, y, 22);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${0.95 * a})`);
+        grad.addColorStop(0.4, `rgba(${rgbStr}, ${0.75 * a})`);
+        grad.addColorStop(1, `rgba(${rgbStr}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(cx, y, 22, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Sleek Glowing Reading Progress Bar under Question / Explanation
+    function drawReadingProgressBar(z, progress, rgbStr, intensity) {
+      const p = clamp(progress, 0, 1);
+      if (p <= 0.01) return;
+      const W = 1280, H = 720;
+      const x = z.x * W + 14, w = Math.max(20, z.w * W - 28);
+      const by = Math.min(H - 8, (z.y + z.h) * H + 4);
+      const fillW = w * p;
+
+      ctx.save();
+      // Subtle dark track
+      roundRectPath(ctx, x, by, w, 6, 3);
+      ctx.fillStyle = 'rgba(6, 9, 19, 0.55)';
+      ctx.fill();
+
+      // Glowing progress fill
+      roundRectPath(ctx, x, by, Math.max(6, fillW), 6, 3);
+      ctx.shadowColor = `rgba(${rgbStr}, 0.95)`;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = `rgba(${rgbStr}, ${Math.min(1, 0.95 * intensity)})`;
+      ctx.fill();
+
+      // Moving bright reading head dot
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(x + fillW, by + 3, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Celebratory Expanding Shockwave Ripple Rings for Answer Reveal
+    function drawRippleBurst(z, progress, rgbStr, intensity) {
+      if (progress <= 0 || progress >= 1) return;
+      const W = 1280, H = 720;
+      const x = z.x * W, y = z.y * H, w = z.w * W, h = z.h * H;
+      [0, 0.25].forEach(offset => {
+        const p = (progress - offset) / 0.75;
+        if (p > 0 && p < 1) {
+          const expand = p * 38;
+          const fade = (1 - p) * Math.min(1, intensity);
+          ctx.save();
+          roundRectPath(ctx, x - expand, y - expand * 0.7, w + expand * 2, h + expand * 1.4, 22 + expand * 0.4);
+          ctx.strokeStyle = `rgba(${rgbStr}, ${0.75 * fade})`;
+          ctx.lineWidth = 4 * (1 - p) + 1;
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+
+    function drawZeroLineFrame(slide, t, dur, slideIndex) {
+      const W = 1280, H = 720;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#060913'; ctx.fillRect(0, 0, W, H);
+
+      const img = imgCache.get(slide.dataUrl);
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+
+      const th = SUBJECT_THEMES[settings.accentTheme] || SUBJECT_THEMES.gold;
+      const qRgb   = hexToRgb(settings.qColor   || '#facc15');
+      const optRgb = hexToRgb(settings.optColor || '#38bdf8');
+      const ansRgb = hexToRgb(settings.ansColor || '#10b981');
+      const expRgb = hexToRgb(settings.expColor || '#f97316');
+      const hiCon  = settings.highContrastRim !== false;
+
+      const isPlaying = (playState.mode === 'PLAY_SLIDE' || playState.mode === 'EXPORT') || t > 0.01;
+      const feather = settings.edgeFeather;
+      const intensity = settings.glowIntensity;
+      const hasZones = slide.zones && slide.zones.length > 0;
+
+      // Auto-Vary Style & Transition across slides for YouTube Monetization Variety
+      const style = settings.autoVary ? VARIETY_STYLES[slideIndex % VARIETY_STYLES.length] : (slide.style || 'combo');
+      const trans = settings.autoVary ? VARIETY_TRANSITIONS[slideIndex % VARIETY_TRANSITIONS.length] : (slide.transition || 'fadezoom');
+
+      // 1. Base Slide Entrance Transition
+      const entP = isPlaying ? Math.min(1, t / 0.45) : 1;
+      const ease = 1 - Math.pow(1 - entP, 3);
+      let baseScale = !hasZones ? 1.0 + (t / Math.max(1, dur)) * 0.07 : 1.0;
+      let tx = 0, ty = 0;
+      if (isPlaying && entP < 1) {
+        if (trans === 'fadezoom') baseScale += (1 - ease) * 0.035;
+        else if (trans === 'glide') tx = (1 - ease) * 45;
+        else if (trans === 'rise') ty = (1 - ease) * 30;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = ease;
+      ctx.translate(W / 2 + tx, H / 2 + ty);
+      ctx.scale(baseScale, baseScale);
+      ctx.drawImage(img, -W / 2, -H / 2, W, H);
+      ctx.restore();
+
+      // 2. Rich Feathered Living Artwork for 'image' zones (Smooth Zoom + Parallax + Warm Light Dust)
+      const imgZones = (slide.zones || []).filter(z => z.type === 'image');
+      imgZones.forEach(iz => {
+        const prog = t / Math.max(1, dur);
+        const kbScale = 1.0 + Math.min(0.15, prog * 0.15);
+        const panY = Math.sin(t * 0.65) * 7;
+        drawFeatheredCutout(img, iz, kbScale, panY, feather, 0);
+
+        // Subtle atmospheric diagonal light gleam sweeping slowly across the painting
+        if (isPlaying) {
+          drawFeatheredSheen(iz, (t * 0.14) % 1, th.rgb, intensity * 0.55);
+        }
+
+        const lx = iz.x * W, ly = iz.y * H, lw = iz.w * W, lh = iz.h * H;
+        ctx.save();
+        for (let i = 0; i < 16; i++) {
+          const rx = ((i * 83 + t * (15 + (i % 5) * 6)) % lw);
+          const ry = lh - ((i * 67 + t * (20 + (i % 4) * 7)) % lh);
+          const edgeFade = Math.min(rx / 32, (lw - rx) / 32, ry / 32, (lh - ry) / 32, 1);
+          if (edgeFade > 0) {
+            ctx.fillStyle = `rgba(${th.rgb}, ${edgeFade * (0.28 + 0.25 * Math.sin(t * 2.5 + i))})`;
+            ctx.beginPath(); ctx.arc(lx + rx, ly + ry, 2.0 + (i % 2.8), 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+      });
+
+      // 3. Vibrant Voice-Driven Zone Highlights (Distinct Colors + High-Contrast Zero-Line Motion)
+      let activeFocusZone = null;
+      const tm = getSlideTiming(slide);
+
+      if (isPlaying && hasZones) {
+        if (slide.type === 'Q') {
+          const qZone = slide.zones.find(z => z.type === 'question');
+          const tZone = slide.zones.find(z => z.type === 'timer');
+
+          // A. QUESTION HIGHLIGHT (Clearly visible rim + pop-lift + sheen + reading progress bar!)
+          if (qZone && t >= 0.2 && t <= tm.qEnd + 0.2) {
+            activeFocusZone = qZone;
+            const qp = clamp((t - 0.2) / Math.max(0.5, tm.qEnd - 0.2), 0, 1);
+            const env = Math.sin(Math.min(1, qp * 1.15) * Math.PI * 0.85);
+            if (style === 'combo' || style === 'poplift') {
+              drawFeatheredCutout(img, qZone, 1.0 + 0.02 * env, -2 * env, Math.max(8, feather * 0.5), 0.30 * env);
+            }
+            drawLuminousRim(qZone, qp, qRgb, intensity, hiCon, 0.95);
+            drawFeatheredSheen(qZone, qp, qRgb, intensity * 0.9);
+            drawReadingProgressBar(qZone, qp, qRgb, intensity);
+          } else if (qZone && t > tm.qEnd + 0.2) {
+            // Keep a soft persistent rim on the Question so it stays subtly highlighted
+            drawLuminousRim(qZone, 0, qRgb, intensity, hiCon, 0.28);
+          }
+
+          // B. OPTIONS A -> B -> C -> D (Sequential Pop-Lift + Option Color Glow + Persistent Soft Rim)
+          tm.opts.forEach((oz, i) => {
+            const startT = tm.optStart + i * tm.optStep;
+            const lt = t - startT;
+            if (lt >= 0 && lt <= tm.optStep) {
+              activeFocusZone = oz;
+              const p = lt / tm.optStep;
+              const env = Math.sin(p * Math.PI);
+              if (style === 'combo' || style === 'poplift' || style === 'spotlight') {
+                const liftScale = 1.0 + env * 0.045;
+                drawFeatheredCutout(img, oz, liftScale, -env * 4, Math.max(8, feather * 0.55), 0.42 * env);
+              }
+              drawLuminousRim(oz, p, optRgb, intensity, hiCon, 1.0);
+              drawFeatheredAura(oz, env * intensity * 0.85, optRgb);
+              drawFeatheredSheen(oz, p, optRgb, intensity);
+            } else if (lt > tm.optStep) {
+              // Keep revealed options gently illuminated with distinct Option Color rim
+              drawLuminousRim(oz, 0, optRgb, intensity, hiCon, 0.35);
+            }
+          });
+
+          // C. COUNTDOWN TIMER PULSE
+          if (tm.cd > 0 && t >= tm.timerStart && t <= tm.timerStart + tm.cd && tZone) {
+            activeFocusZone = tZone;
+            const pulse = 0.55 + 0.45 * Math.sin((t - tm.timerStart) * Math.PI * 2);
+            drawLuminousRim(tZone, (t - tm.timerStart) % 1, '244, 63, 94', intensity, hiCon, pulse);
+            drawFeatheredAura(tZone, pulse * intensity, '244, 63, 94');
+          }
+        } else if (slide.type === 'A') {
+          const ansZone = slide.zones.find(z => z.type === 'answer');
+          const expZone = slide.zones.find(z => z.type === 'explanation');
+
+          // A. ANSWER HERO REVEAL (Pop-Lift + Double Ripple Burst + Vibrant Answer Color Rim!)
+          if (ansZone && t >= 0.1) {
+            const isHero = t <= 3.0;
+            if (isHero) activeFocusZone = ansZone;
+            const pulse = 0.65 + 0.35 * Math.sin(t * 6.5);
+            if (isHero) {
+              const lift = Math.min(1, t / 0.3) * (t > 2.4 ? Math.max(0, (3.0 - t) / 0.6) : 1);
+              drawFeatheredCutout(img, ansZone, 1.0 + 0.05 * lift, -3 * lift, Math.max(8, feather * 0.55), 0.45 * lift);
+              drawRippleBurst(ansZone, Math.min(1, t / 1.35), ansRgb, intensity);
+            }
+            drawLuminousRim(ansZone, (t * 0.5) % 1, ansRgb, intensity, hiCon, isHero ? pulse : 0.72);
+            drawFeatheredAura(ansZone, (isHero ? pulse : 0.4) * intensity, ansRgb);
+          }
+
+          // B. EXPLANATION HIGHLIGHT (Smooth Border Trace + Reading Progress Bar + Sheen!)
+          if (expZone && t >= 0.85) {
+            activeFocusZone = expZone;
+            const ep = clamp((t - 0.85) / Math.max(1.2, tm.expEnd - 0.85), 0, 1);
+            drawLuminousRim(expZone, ep, expRgb, intensity, hiCon, 0.92);
+            drawFeatheredSheen(expZone, ep, expRgb, intensity * 0.9);
+            drawReadingProgressBar(expZone, ep, expRgb, intensity);
+          }
+        } else {
+          // Intro / Outro slide golden sweep + subtle border glow
+          drawFeatheredSheen({ x: 0.03, y: 0.05, w: 0.94, h: 0.90 }, t / Math.max(1, dur), qRgb, intensity * 0.9);
+          drawLuminousRim({ x: 0.02, y: 0.03, w: 0.96, h: 0.94 }, (t / Math.max(1, dur)) % 1, qRgb, intensity, hiCon, 0.45);
+        }
+
+        if (style === 'spotlight' && activeFocusZone) drawSpotlightOverlay(activeFocusZone, 0.42 * Math.min(1.1, intensity));
+      } else if (isPlaying && !hasZones) {
+        drawFeatheredSheen({ x: 0, y: 0, w: 1, h: 1 }, t / Math.max(1, dur), qRgb, intensity * 0.85);
+      }
+
+      // 4. Sleek Floating Bottom Timer Bar (Question Slides)
+      if (isPlaying && slide.type === 'Q' && settings.showBottomTimer && tm.cd > 0) {
+        if (t >= tm.timerStart && t <= tm.timerStart + tm.cd + 0.1) {
+          const tEl = t - tm.timerStart;
+          const frac = Math.max(0, 1 - tEl / tm.cd);
+          const secNum = Math.max(0, Math.ceil(tm.cd - tEl));
+          const bw = 420, bh = 36, bx = (W - bw) / 2, by = H - 52;
+
+          ctx.save();
+          roundRectPath(ctx, bx, by, bw, bh, 18);
+          ctx.fillStyle = 'rgba(6, 9, 19, 0.88)'; ctx.fill();
+          ctx.strokeStyle = secNum <= 2 ? 'rgba(244, 63, 94, 0.85)' : th.hex;
+          ctx.lineWidth = 2; ctx.stroke();
+
+          if (frac > 0.01) {
+            const bg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+            bg.addColorStop(0, th.hex); bg.addColorStop(1, th.hex2);
+            roundRectPath(ctx, bx + 46, by + 10, Math.max(12, (bw - 62) * frac), bh - 20, 8);
+            ctx.fillStyle = bg; ctx.fill();
+          }
+
+          ctx.beginPath(); ctx.arc(bx + 20, by + bh / 2, 18, 0, Math.PI * 2);
+          ctx.fillStyle = secNum <= 2 ? '#e11d48' : th.hex; ctx.fill();
+          ctx.fillStyle = '#060913'; ctx.font = '800 19px "JetBrains Mono", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(secNum), bx + 20, by + bh / 2 + 1);
+          ctx.restore();
+        }
+      }
+
+      // 5. Celebration Sparkles
+      playState.particles.forEach(p => {
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      });
+
+      // 6. STRICT ZERO-LINE RULE: ONLY draw boxes when editZonesMode ON & IDLE
+      if (editZonesMode && playState.mode === 'IDLE') {
+        (slide.zones || []).forEach(z => {
+          const x = z.x * W, y = z.y * H, w = z.w * W, h = z.h * H;
+          const col = ZONE_META[z.type]?.color || '#fbbf24';
+          const isSel = z.id === selectedZoneId;
+          ctx.save();
+          ctx.fillStyle = isSel ? col + '33' : col + '18'; ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = col; ctx.lineWidth = isSel ? 3.5 : 2;
+          ctx.setLineDash(isSel ? [] : [8, 6]); ctx.strokeRect(x, y, w, h);
+
+          ctx.setLineDash([]); ctx.fillStyle = col; ctx.font = '800 15px Inter, sans-serif';
+          const tw = ctx.measureText(z.label).width + 16;
+          roundRectPath(ctx, x, Math.max(0, y - 24), tw, 22, 6); ctx.fill();
+          ctx.fillStyle = '#060913'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(z.label, x + 8, Math.max(11, y - 13));
+
+          if (isSel) {
+            [[x, y], [x + w / 2, y], [x + w, y], [x + w, y + h / 2], [x + w, y + h], [x + w / 2, y + h], [x, y + h], [x, y + h / 2]]
+              .forEach(([hx, hy]) => {
+                ctx.fillStyle = '#ffffff'; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+                ctx.fillRect(hx - 6, hy - 6, 12, 12); ctx.strokeRect(hx - 6, hy - 6, 12, 12);
+              });
+          }
+          ctx.restore();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 14. FULL BACKUP WITH BASE64 VOICES, WAV ENCODER & MODALS
+    // =========================================================================
+    function encodeWav16Bit(audioBuffer) {
+      const sr = audioBuffer.sampleRate, samples = audioBuffer.getChannelData(0);
+      const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+      const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      ws(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true);
+      ws(8, 'WAVE'); ws(12, 'fmt '); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      ws(36, 'data'); v.setUint32(40, samples.length * 2, true);
+      let off = 44;
+      for (let i = 0; i < samples.length; i++, off += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([v], { type: 'audio/wav' });
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onloadend = () => resolve(r.result.split(',')[1]);
+        r.onerror = reject; r.readAsDataURL(blob);
+      });
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader(); r.onloadend = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob);
+      });
+    }
+
+    async function dataUrlToBlob(dataUrl) { return await (await fetch(dataUrl)).blob(); }
+
+    async function exportFullBackup() {
+      showToast('Packing Full Backup (with all voices)...', 'info');
+      const packed = [];
+      for (const s of slides) {
+        const copy = { ...s, voiceBlob: null, voiceDataUrl: null };
+        if (s.voiceBlob) copy.voiceDataUrl = await blobToDataUrl(s.voiceBlob);
+        packed.push(copy);
+      }
+      const blob = new Blob([JSON.stringify({ slides: packed, settings })], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `SlideAnim_v3_FullBackup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast('Full Project Backup (with voices!) download ho gaya! 💾', 'success');
+    }
+
+    function importFullBackup(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async (ev) => {
+        try {
+          const p = JSON.parse(ev.target.result);
+          if (!Array.isArray(p.slides)) throw new Error('Invalid');
+          const restored = [];
+          for (const s of p.slides) {
+            const item = { ...s, voiceBlob: null };
+            if (s.voiceDataUrl) item.voiceBlob = await dataUrlToBlob(s.voiceDataUrl);
+            delete item.voiceDataUrl;
+            restored.push(item);
+          }
+          slides = restored; settings = { ...settings, ...(p.settings || {}) };
+          activeIdx = 0; selectedZoneId = null;
+          preloadSlideImages(); await saveToDB(); syncGlobalUI(); renderUI();
+          showToast(`Full Backup restore ho gaya (${slides.length} slides)! 📂`, 'success');
+        } catch (err) { showToast('Invalid backup file.', 'error'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    }
+
+    function openSettingsModal() {
+      document.getElementById('apiKeyInput').value = localStorage.getItem('slideanim_v3_apikey') || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+    function saveSettingsModal() {
+      const k = document.getElementById('apiKeyInput').value.trim();
+      if (k) localStorage.setItem('slideanim_v3_apikey', k); else localStorage.removeItem('slideanim_v3_apikey');
+      closeSettingsModal(); showToast('Settings save ho gayi!', 'success');
+    }
+
+    function confirmClearProject() {
+      document.getElementById('confirmTitle').textContent = 'Reset Project?';
+      document.getElementById('confirmMsg').textContent = 'Saari slides, zones aur recordings reset ho jayengi. Kya aap naya project shuru karna chahte hain?';
+      document.getElementById('confirmOkBtn').onclick = async () => { closeConfirmModal(); await loadDemoSlides(); };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirmModal() { document.getElementById('confirmModal').classList.add('hidden'); }
+  </script>
+</body>
+</html>
