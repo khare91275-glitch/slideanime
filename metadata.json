@@ -1,0 +1,6 @@
+{
+  "name": "SlideAnim Pro",
+  "description": "Mobile-first SlideAnim Studio Pro v3 video editor and PWA with CapCut-style layout, voice-driven auto-timing, pitch-safe audio, Screen Wake Lock, and HD export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
